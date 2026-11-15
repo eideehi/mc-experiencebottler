@@ -35,7 +35,7 @@ If a player's level is abnormally high, the experience calculation logic may not
 
 ## Contacts
 
-[Open an issue](https://github.com/eideehi/mc-experiencebottler/issues) for bug reports. Only bug reports are accepted under Issues.
+[Open an issue](https://github.com/eideehi/mc-experiencebottler/issues) for bug reports, feature requests, and other feedback.
 
 ## Credits
 
