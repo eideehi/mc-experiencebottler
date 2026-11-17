@@ -705,6 +705,73 @@ public class ExperienceKegGameTests implements CustomTestMethodInvoker {
   }
 
   @GameTest
+  public void bottlerUnderKegBottlesTheKegsExperience(GameTestHelper context) {
+    BlockPos bottlerPos = KEG_POS;
+    ExperienceKegBlockEntity keg = placeKeg(context, bottlerPos.above(), 500L);
+    context.setBlock(bottlerPos, Blocks.EXPERIENCE_BOTTLER);
+    Player player = survivalPlayer(context);
+    ExperienceUtil.addExperience(player, 250);
+
+    ExperienceBottlerScreenHandler handler = openBottlerMenu(context, bottlerPos, player);
+
+    CompoundTag synced = syncedSourceData(handler);
+    context.assertValueEqual(
+        synced.getStringOr("SourceName", ""),
+        Blocks.EXPERIENCE_KEG.getName().getString(),
+        "the menu should name the keg above as its source");
+    context.assertValueEqual(
+        synced.getLongOr("TotalExperience", -1L),
+        500L,
+        "the menu should show the keg's experience");
+    ItemStack taken = bottleExperience(handler, player, 100);
+    context.assertValueEqual(
+        BottledExperienceComponent.getExperienceValue(taken),
+        100,
+        "the bottle should hold the requested experience");
+    assertStored(context, keg, 400L, "bottling should take the experience from the keg above");
+    assertPlayerExperience(context, player, 250L, "bottling should leave the player unchanged");
+    context.succeed();
+  }
+
+  @GameTest
+  public void bottlerBetweenTwoKegsBottlesOnlyTheKegBelow(GameTestHelper context) {
+    ExperienceKegBlockEntity lower = placeKeg(context, KEG_POS, 500L);
+    context.setBlock(KEG_POS.above(), Blocks.EXPERIENCE_BOTTLER);
+    ExperienceKegBlockEntity upper = placeKeg(context, KEG_POS.above(2), 700L);
+    Player player = survivalPlayer(context);
+    ExperienceUtil.addExperience(player, 250);
+
+    ExperienceBottlerScreenHandler handler =
+        openBottlerMenu(context, KEG_POS.above(), player);
+
+    context.assertValueEqual(
+        syncedSourceData(handler).getLongOr("TotalExperience", -1L),
+        500L,
+        "the menu should show the keg below, not the keg above");
+    bottleExperience(handler, player, 100);
+    assertStored(context, lower, 400L, "bottling should take the experience from the keg below");
+    assertStored(context, upper, 700L, "the keg above should stay untouched");
+    assertPlayerExperience(context, player, 250L, "bottling should leave the player unchanged");
+    context.succeed();
+  }
+
+  @GameTest
+  public void removingTheKegAboveClosesTheBottlerMenuUnderIt(GameTestHelper context) {
+    placeKeg(context, KEG_POS.above(), 500L);
+    context.setBlock(KEG_POS, Blocks.EXPERIENCE_BOTTLER);
+    Player player = survivalPlayer(context);
+
+    ExperienceBottlerScreenHandler handler = openBottlerMenu(context, KEG_POS, player);
+    context.assertTrue(handler.stillValid(player), "the menu should be valid with the keg");
+
+    context.destroyBlock(KEG_POS.above());
+
+    context.assertFalse(
+        handler.stillValid(player), "the menu should close once the keg is removed");
+    context.succeed();
+  }
+
+  @GameTest
   public void emptyHandClickThroughServerStoresExperience(GameTestHelper context) {
     ExperienceKegBlockEntity keg = placeKeg(context, KEG_POS, 100L);
     ServerPlayer player = connectedPlayer(context);

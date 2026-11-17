@@ -149,12 +149,16 @@ public class ExperienceBottlerBlock extends HorizontalDirectionalBlock {
       public ExperienceBottlerScreenHandler createMenu(
           int syncId, net.minecraft.world.entity.player.Inventory inventory, Player player) {
         ContainerLevelAccess context = ContainerLevelAccess.create(world, pos);
-        // A bottler placed directly on top of an experience keg bottles the keg's
-        // experience instead of the player's.
-        ExperienceSource source =
-            world.getBlockEntity(pos.below()) instanceof ExperienceKegBlockEntity keg
-                ? ExperienceSource.fromKeg(keg, context)
-                : ExperienceSource.fromPlayer(player, context);
+        // A bottler directly on top of or directly under an experience keg bottles the
+        // keg's experience instead of the player's. The keg below wins over the keg above.
+        ExperienceSource source;
+        if (world.getBlockEntity(pos.below()) instanceof ExperienceKegBlockEntity below) {
+          source = ExperienceSource.fromKeg(below, context);
+        } else if (world.getBlockEntity(pos.above()) instanceof ExperienceKegBlockEntity above) {
+          source = ExperienceSource.fromKeg(above, context);
+        } else {
+          source = ExperienceSource.fromPlayer(player, context);
+        }
         return new ExperienceBottlerScreenHandler(syncId, inventory, source);
       }
     };

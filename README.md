@@ -22,7 +22,7 @@ The Experience Keg stores experience points. It has no GUI and is used by right-
 - **Right-click while holding bottled experience in your main hand** to pour one bottle into the keg. You get an empty glass bottle back.
 - **Sneak and right-click** to release experience as experience orbs in front of the keg. Each click releases the experience you need to reach your next level, or everything that is left in the keg. This works whatever you hold, so you can hold a tool that should be repaired.
 
-Right-clicking with any other item uses that item as usual, so you can place an Experience Bottler on top of the keg. A bottler placed directly on top of a keg bottles the keg's experience instead of yours.
+Right-clicking with any other item uses that item as usual, so you can place an Experience Bottler on top of the keg. A bottler placed directly on top of or directly under a keg bottles the keg's experience instead of yours. With a keg on both sides, the one below is used.
 
 Released orbs are ordinary experience orbs: Mending repairs items with them, any player can pick them up, and they disappear if nobody picks them up in time.
 
