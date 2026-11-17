@@ -36,16 +36,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
-/** Holds the experience points stored in an Experience Barrel. */
+/** Holds the experience points stored in an Experience Keg. */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class ExperienceBarrelBlockEntity extends BlockEntity {
+public class ExperienceKegBlockEntity extends BlockEntity {
   private static final String STORED_EXPERIENCE_KEY = "StoredExperience";
 
   private long storedExperience;
 
-  public ExperienceBarrelBlockEntity(BlockPos pos, BlockState state) {
-    super(BlockEntityTypes.EXPERIENCE_BARREL, pos, state);
+  public ExperienceKegBlockEntity(BlockPos pos, BlockState state) {
+    super(BlockEntityTypes.EXPERIENCE_KEG, pos, state);
   }
 
   /** Returns the stored experience points, from 0 to {@link Long#MAX_VALUE}. */
@@ -53,14 +53,14 @@ public class ExperienceBarrelBlockEntity extends BlockEntity {
     return storedExperience;
   }
 
-  /** Returns whether the given amount fits into the barrel without exceeding its capacity. */
+  /** Returns whether the given amount fits into the keg without exceeding its capacity. */
   public boolean canAddExperience(long amount) {
     // Compare against the remaining room so that the check itself cannot overflow.
     return amount >= 0 && amount <= Long.MAX_VALUE - storedExperience;
   }
 
   /**
-   * Adds experience points to the barrel. Nothing changes when the amount does not fit.
+   * Adds experience points to the keg. Nothing changes when the amount does not fit.
    *
    * @return whether the amount was added
    */
@@ -76,7 +76,7 @@ public class ExperienceBarrelBlockEntity extends BlockEntity {
   }
 
   /**
-   * Removes experience points from the barrel. Nothing changes when the barrel holds less than the
+   * Removes experience points from the keg. Nothing changes when the keg holds less than the
    * amount.
    *
    * @return whether the amount was removed
@@ -114,7 +114,7 @@ public class ExperienceBarrelBlockEntity extends BlockEntity {
   @Override
   protected void collectImplicitComponents(DataComponentMap.Builder components) {
     super.collectImplicitComponents(components);
-    // An empty barrel carries no component, so it stacks with crafted barrels.
+    // An empty keg carries no component, so it stacks with crafted kegs.
     if (storedExperience > 0) {
       components.set(
           DataComponentTypes.STORED_EXPERIENCE, new StoredExperienceComponent(storedExperience));

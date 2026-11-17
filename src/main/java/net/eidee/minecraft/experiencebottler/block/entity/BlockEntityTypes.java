@@ -30,11 +30,11 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /** Defines the block entity types of the Experience Bottler. */
 public class BlockEntityTypes {
-  public static final BlockEntityType<ExperienceBarrelBlockEntity> EXPERIENCE_BARREL;
+  public static final BlockEntityType<ExperienceKegBlockEntity> EXPERIENCE_KEG;
 
   static {
-    EXPERIENCE_BARREL =
-        new BlockEntityType<>(ExperienceBarrelBlockEntity::new, Set.of(Blocks.EXPERIENCE_BARREL));
+    EXPERIENCE_KEG =
+        new BlockEntityType<>(ExperienceKegBlockEntity::new, Set.of(Blocks.EXPERIENCE_KEG));
   }
 
   private BlockEntityTypes() {}

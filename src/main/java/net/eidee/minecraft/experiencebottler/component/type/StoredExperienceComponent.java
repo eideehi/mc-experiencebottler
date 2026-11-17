@@ -38,7 +38,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipProvider;
 
-/** The experience points stored in an Experience Barrel item. */
+/** The experience points stored in an Experience Keg item. */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public record StoredExperienceComponent(long experience) implements TooltipProvider {
@@ -57,6 +57,6 @@ public record StoredExperienceComponent(long experience) implements TooltipProvi
       DataComponentGetter components) {
     Component arg = Component.literal(String.format("%,d", experience));
     textConsumer.accept(
-        Component.translatable("item.experiencebottler.experience_barrel.tooltip", arg));
+        Component.translatable("item.experiencebottler.experience_keg.tooltip", arg));
   }
 }

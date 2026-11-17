@@ -35,7 +35,7 @@ import net.minecraft.world.level.material.MapColor;
 /** Defines the blocks of the Experience Bottler. */
 public class Blocks {
   public static final Block EXPERIENCE_BOTTLER;
-  public static final Block EXPERIENCE_BARREL;
+  public static final Block EXPERIENCE_KEG;
 
   static {
     EXPERIENCE_BOTTLER =
@@ -47,14 +47,14 @@ public class Blocks {
                 .sound(SoundType.METAL)
                 .noOcclusion()
                 .setId(ResourceKey.create(Registries.BLOCK, Identifiers.EXPERIENCE_BOTTLER)));
-    EXPERIENCE_BARREL =
-        new ExperienceBarrelBlock(
+    EXPERIENCE_KEG =
+        new ExperienceKegBlock(
             BlockBehaviour.Properties.of()
                 .mapColor(MapColor.METAL)
                 .strength(4.0F, 5.0F)
                 .sound(SoundType.METAL)
                 .noOcclusion()
-                .setId(ResourceKey.create(Registries.BLOCK, Identifiers.EXPERIENCE_BARREL)));
+                .setId(ResourceKey.create(Registries.BLOCK, Identifiers.EXPERIENCE_KEG)));
   }
 
   private Blocks() {}

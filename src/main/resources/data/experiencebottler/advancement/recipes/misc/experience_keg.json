@@ -2,7 +2,7 @@
   "parent": "experiencebottler:recipes/root",
   "rewards": {
     "recipes": [
-      "experiencebottler:experience_barrel"
+      "experiencebottler:experience_keg"
     ]
   },
   "criteria": {
@@ -21,7 +21,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipes": "experiencebottler:experience_barrel"
+        "recipes": "experiencebottler:experience_keg"
       }
     }
   },

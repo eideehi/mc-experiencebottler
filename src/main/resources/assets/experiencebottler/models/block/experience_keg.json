@@ -1,11 +1,11 @@
 {
   "textures": {
-    "particle": "experiencebottler:block/experience_barrel",
+    "particle": "experiencebottler:block/experience_keg",
     "frame": "experiencebottler:block/experience_bottler",
-    "side": "experiencebottler:block/experience_barrel",
-    "front": "experiencebottler:block/experience_barrel_front",
-    "top": "experiencebottler:block/experience_barrel_top",
-    "spout": "experiencebottler:block/experience_barrel_spout"
+    "side": "experiencebottler:block/experience_keg",
+    "front": "experiencebottler:block/experience_keg_front",
+    "top": "experiencebottler:block/experience_keg_top",
+    "spout": "experiencebottler:block/experience_keg_spout"
   },
   "elements": [
     {

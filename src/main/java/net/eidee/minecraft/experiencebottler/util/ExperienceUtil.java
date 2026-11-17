@@ -123,7 +123,7 @@ public class ExperienceUtil {
   }
 
   /**
-   * Calculates the experience that one store at an experience barrel takes from a player: the
+   * Calculates the experience that one store at an experience keg takes from a player: the
    * points above the start of the current level, or the whole previous level when the player is
    * exactly at the start of a level above 0.
    *

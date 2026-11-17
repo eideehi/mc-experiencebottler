@@ -27,7 +27,7 @@ package net.eidee.minecraft.experiencebottler.core.init;
 import javax.annotation.ParametersAreNonnullByDefault;
 import net.eidee.minecraft.experiencebottler.annotation.MethodsReturnNonnullByDefault;
 import net.eidee.minecraft.experiencebottler.block.Blocks;
-import net.eidee.minecraft.experiencebottler.block.ExperienceBarrelBlock;
+import net.eidee.minecraft.experiencebottler.block.ExperienceKegBlock;
 import net.eidee.minecraft.experiencebottler.block.entity.BlockEntityTypes;
 import net.eidee.minecraft.experiencebottler.core.constants.Identifiers;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
@@ -78,19 +78,19 @@ public class BlockInitializer {
         null,
         Identifiers.EXPERIENCE_BOTTLER);
     register(
-        Blocks.EXPERIENCE_BARREL,
+        Blocks.EXPERIENCE_KEG,
         new BlockItem(
-            Blocks.EXPERIENCE_BARREL,
+            Blocks.EXPERIENCE_KEG,
             new Item.Properties()
-                .setId(ResourceKey.create(Registries.ITEM, Identifiers.EXPERIENCE_BARREL))
+                .setId(ResourceKey.create(Registries.ITEM, Identifiers.EXPERIENCE_KEG))
                 .useBlockDescriptionPrefix()),
         CreativeModeTabs.FUNCTIONAL_BLOCKS,
         null,
-        Identifiers.EXPERIENCE_BARREL);
+        Identifiers.EXPERIENCE_KEG);
     Registry.register(
         BuiltInRegistries.BLOCK_ENTITY_TYPE,
-        Identifiers.EXPERIENCE_BARREL,
-        BlockEntityTypes.EXPERIENCE_BARREL);
-    UseBlockCallback.EVENT.register(ExperienceBarrelBlock::onUseBlock);
+        Identifiers.EXPERIENCE_KEG,
+        BlockEntityTypes.EXPERIENCE_KEG);
+    UseBlockCallback.EVENT.register(ExperienceKegBlock::onUseBlock);
   }
 }

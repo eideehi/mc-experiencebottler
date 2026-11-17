@@ -27,7 +27,7 @@ package net.eidee.minecraft.experiencebottler.screen;
 import javax.annotation.ParametersAreNonnullByDefault;
 import net.eidee.minecraft.experiencebottler.annotation.MethodsReturnNonnullByDefault;
 import net.eidee.minecraft.experiencebottler.block.Blocks;
-import net.eidee.minecraft.experiencebottler.block.entity.ExperienceBarrelBlockEntity;
+import net.eidee.minecraft.experiencebottler.block.entity.ExperienceKegBlockEntity;
 import net.eidee.minecraft.experiencebottler.util.ExperienceUtil;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -119,35 +119,35 @@ public abstract class ExperienceSource implements Container {
   }
 
   /**
-   * Creates the source of a bottler placed directly on top of an experience barrel. The source
-   * stays valid only while the bottler and that same barrel are in place.
+   * Creates the source of a bottler placed directly on top of an experience keg. The source
+   * stays valid only while the bottler and that same keg are in place.
    */
-  public static ExperienceSource fromBarrel(
-      ExperienceBarrelBlockEntity barrel, ContainerLevelAccess context) {
+  public static ExperienceSource fromKeg(
+      ExperienceKegBlockEntity keg, ContainerLevelAccess context) {
     return new ServerExperienceSource() {
       @Override
       public Component getSourceName() {
-        return Blocks.EXPERIENCE_BARREL.getName();
+        return Blocks.EXPERIENCE_KEG.getName();
       }
 
       @Override
       public long getTotalExperience() {
-        return barrel.getStoredExperience();
+        return keg.getStoredExperience();
       }
 
       @Override
       public void removeExperience(int experience) {
-        barrel.removeExperience(experience);
+        keg.removeExperience(experience);
         setChanged();
       }
 
       @Override
       public boolean stillValid(Player user) {
-        return !barrel.isRemoved()
+        return !keg.isRemoved()
             && context.evaluate(
                 (world, pos) ->
                     world.getBlockState(pos).is(Blocks.EXPERIENCE_BOTTLER)
-                        && world.getBlockEntity(pos.below()) == barrel
+                        && world.getBlockEntity(pos.below()) == keg
                         && user.distanceToSqr(
                                 pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5)
                             <= 64.0,

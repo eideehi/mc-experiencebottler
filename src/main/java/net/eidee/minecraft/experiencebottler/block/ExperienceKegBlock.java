@@ -26,7 +26,7 @@ package net.eidee.minecraft.experiencebottler.block;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import net.eidee.minecraft.experiencebottler.annotation.MethodsReturnNonnullByDefault;
-import net.eidee.minecraft.experiencebottler.block.entity.ExperienceBarrelBlockEntity;
+import net.eidee.minecraft.experiencebottler.block.entity.ExperienceKegBlockEntity;
 import net.eidee.minecraft.experiencebottler.component.type.BottledExperienceComponent;
 import net.eidee.minecraft.experiencebottler.item.Items;
 import net.eidee.minecraft.experiencebottler.util.ExperienceUtil;
@@ -62,11 +62,11 @@ import org.jetbrains.annotations.Nullable;
 /**
  * The block that stores experience points. A right-click with an empty main hand stores the
  * player's experience, a right-click with bottled experience pours one bottle in, and a sneaking
- * right-click releases experience as orbs in front of the barrel, whatever the player holds.
+ * right-click releases experience as orbs in front of the keg, whatever the player holds.
  */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class ExperienceBarrelBlock extends BaseEntityBlock {
+public class ExperienceKegBlock extends BaseEntityBlock {
   public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 
   /** How far in front of the block centre released orbs appear, in blocks. */
@@ -78,13 +78,13 @@ public class ExperienceBarrelBlock extends BaseEntityBlock {
   /** The largest orb vanilla makes. An orb's value is saved as a short. */
   private static final int MAX_ORB_VALUE = 2477;
 
-  public ExperienceBarrelBlock(BlockBehaviour.Properties settings) {
+  public ExperienceKegBlock(BlockBehaviour.Properties settings) {
     super(settings);
     registerDefaultState(getStateDefinition().any().setValue(FACING, Direction.NORTH));
   }
 
   /**
-   * Handles a sneaking right-click on a barrel. It runs before vanilla's own block use, which
+   * Handles a sneaking right-click on a keg. It runs before vanilla's own block use, which
    * skips the block while a sneaking player holds anything, so the release works with items in
    * either hand.
    */
@@ -97,11 +97,11 @@ public class ExperienceBarrelBlock extends BaseEntityBlock {
     }
     BlockPos pos = hitResult.getBlockPos();
     BlockState state = world.getBlockState(pos);
-    if (!(state.getBlock() instanceof ExperienceBarrelBlock barrel)) {
+    if (!(state.getBlock() instanceof ExperienceKegBlock keg)) {
       return InteractionResult.PASS;
     }
     if (world instanceof ServerLevel serverLevel) {
-      barrel.releaseExperience(state, serverLevel, pos, player);
+      keg.releaseExperience(state, serverLevel, pos, player);
     }
     // The click is consumed even when nothing is released, so it never falls through to the held
     // item.
@@ -113,36 +113,36 @@ public class ExperienceBarrelBlock extends BaseEntityBlock {
   }
 
   private static void showMovedMessage(
-      Player player, String key, long moved, ExperienceBarrelBlockEntity barrel) {
+      Player player, String key, long moved, ExperienceKegBlockEntity keg) {
     player.sendOverlayMessage(
         Component.translatable(
-            "message.experiencebottler.experience_barrel." + key,
+            "message.experiencebottler.experience_keg." + key,
             formatExperience(moved),
-            formatExperience(barrel.getStoredExperience())));
+            formatExperience(keg.getStoredExperience())));
   }
 
   private static void showStoredMessage(
-      Player player, String key, ExperienceBarrelBlockEntity barrel) {
+      Player player, String key, ExperienceKegBlockEntity keg) {
     player.sendOverlayMessage(
         Component.translatable(
-            "message.experiencebottler.experience_barrel." + key,
-            formatExperience(barrel.getStoredExperience())));
+            "message.experiencebottler.experience_keg." + key,
+            formatExperience(keg.getStoredExperience())));
   }
 
   /**
-   * Releases, as experience orbs in front of the barrel, the experience the player needs to reach
-   * their next level, or everything the barrel holds when that is less.
+   * Releases, as experience orbs in front of the keg, the experience the player needs to reach
+   * their next level, or everything the keg holds when that is less.
    */
   public void releaseExperience(BlockState state, ServerLevel world, BlockPos pos, Player player) {
-    if (!(world.getBlockEntity(pos) instanceof ExperienceBarrelBlockEntity barrel)) {
+    if (!(world.getBlockEntity(pos) instanceof ExperienceKegBlockEntity keg)) {
       return;
     }
     long needed =
         ExperienceUtil.getExperienceToNextLevel(player.experienceLevel, player.experienceProgress);
     // The needed amount is at most one level's cost, so it always fits in an int.
-    long amount = Math.min(barrel.getStoredExperience(), needed);
-    if (amount <= 0 || !barrel.removeExperience(amount)) {
-      showStoredMessage(player, "amount", barrel);
+    long amount = Math.min(keg.getStoredExperience(), needed);
+    if (amount <= 0 || !keg.removeExperience(amount)) {
+      showStoredMessage(player, "amount", keg);
       return;
     }
     Direction facing = state.getValue(FACING);
@@ -160,7 +160,7 @@ public class ExperienceBarrelBlock extends BaseEntityBlock {
           new ExperienceOrb(world, spawnPoint.x(), spawnPoint.y(), spawnPoint.z(), value));
       remaining -= value;
     }
-    showMovedMessage(player, "released", amount, barrel);
+    showMovedMessage(player, "released", amount, keg);
   }
 
   @Override
@@ -186,7 +186,7 @@ public class ExperienceBarrelBlock extends BaseEntityBlock {
 
   @Override
   public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-    return new ExperienceBarrelBlockEntity(pos, state);
+    return new ExperienceKegBlockEntity(pos, state);
   }
 
   @Override
@@ -211,13 +211,13 @@ public class ExperienceBarrelBlock extends BaseEntityBlock {
     if (world.isClientSide()) {
       return InteractionResult.SUCCESS;
     }
-    if (!(world.getBlockEntity(pos) instanceof ExperienceBarrelBlockEntity barrel)) {
+    if (!(world.getBlockEntity(pos) instanceof ExperienceKegBlockEntity keg)) {
       return InteractionResult.PASS;
     }
     int experience = BottledExperienceComponent.getExperienceValue(stack);
-    if (!barrel.addExperience(experience)) {
-      // Still consume the click, so a full barrel does not make the player drink the bottle.
-      showStoredMessage(player, "full", barrel);
+    if (!keg.addExperience(experience)) {
+      // Still consume the click, so a full keg does not make the player drink the bottle.
+      showStoredMessage(player, "full", keg);
       return InteractionResult.SUCCESS;
     }
     player.setItemInHand(
@@ -225,7 +225,7 @@ public class ExperienceBarrelBlock extends BaseEntityBlock {
         ItemUtils.createFilledResult(
             stack, player, new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE)));
     world.playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
-    showMovedMessage(player, "poured", experience, barrel);
+    showMovedMessage(player, "poured", experience, keg);
     return InteractionResult.SUCCESS;
   }
 
@@ -238,24 +238,24 @@ public class ExperienceBarrelBlock extends BaseEntityBlock {
     if (world.isClientSide()) {
       return InteractionResult.SUCCESS;
     }
-    if (!(world.getBlockEntity(pos) instanceof ExperienceBarrelBlockEntity barrel)) {
+    if (!(world.getBlockEntity(pos) instanceof ExperienceKegBlockEntity keg)) {
       return InteractionResult.PASS;
     }
     // At most one level's cost or the points above the level start, so it always fits in an int.
     long experience =
         ExperienceUtil.getExperienceToStore(player.experienceLevel, player.experienceProgress);
     if (experience <= 0) {
-      showStoredMessage(player, "amount", barrel);
+      showStoredMessage(player, "amount", keg);
       return InteractionResult.SUCCESS;
     }
-    if (!barrel.canAddExperience(experience)) {
-      showStoredMessage(player, "full", barrel);
+    if (!keg.canAddExperience(experience)) {
+      showStoredMessage(player, "full", keg);
       return InteractionResult.SUCCESS;
     }
     ExperienceUtil.addExperience(player, (int) -experience);
-    barrel.addExperience(experience);
+    keg.addExperience(experience);
     world.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 1.0F, 1.0F);
-    showMovedMessage(player, "stored", experience, barrel);
+    showMovedMessage(player, "stored", experience, keg);
     return InteractionResult.SUCCESS;
   }
 
@@ -265,10 +265,10 @@ public class ExperienceBarrelBlock extends BaseEntityBlock {
     // here, as shulker boxes do with their contents.
     if (!world.isClientSide()
         && player.preventsBlockDrops()
-        && world.getBlockEntity(pos) instanceof ExperienceBarrelBlockEntity barrel
-        && barrel.getStoredExperience() > 0) {
+        && world.getBlockEntity(pos) instanceof ExperienceKegBlockEntity keg
+        && keg.getStoredExperience() > 0) {
       ItemStack stack = new ItemStack(this);
-      stack.applyComponents(barrel.collectComponents());
+      stack.applyComponents(keg.collectComponents());
       ItemEntity entity =
           new ItemEntity(world, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
       entity.setDefaultPickUpDelay();

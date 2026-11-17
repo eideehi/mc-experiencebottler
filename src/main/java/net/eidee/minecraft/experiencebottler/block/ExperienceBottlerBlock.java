@@ -24,7 +24,7 @@
 
 package net.eidee.minecraft.experiencebottler.block;
 
-import net.eidee.minecraft.experiencebottler.block.entity.ExperienceBarrelBlockEntity;
+import net.eidee.minecraft.experiencebottler.block.entity.ExperienceKegBlockEntity;
 import net.eidee.minecraft.experiencebottler.screen.ExperienceBottlerScreenHandler;
 import net.eidee.minecraft.experiencebottler.screen.ExperienceSource;
 import net.eidee.minecraft.experiencebottler.stat.Stats;
@@ -149,11 +149,11 @@ public class ExperienceBottlerBlock extends HorizontalDirectionalBlock {
       public ExperienceBottlerScreenHandler createMenu(
           int syncId, net.minecraft.world.entity.player.Inventory inventory, Player player) {
         ContainerLevelAccess context = ContainerLevelAccess.create(world, pos);
-        // A bottler placed directly on top of an experience barrel bottles the barrel's
+        // A bottler placed directly on top of an experience keg bottles the keg's
         // experience instead of the player's.
         ExperienceSource source =
-            world.getBlockEntity(pos.below()) instanceof ExperienceBarrelBlockEntity barrel
-                ? ExperienceSource.fromBarrel(barrel, context)
+            world.getBlockEntity(pos.below()) instanceof ExperienceKegBlockEntity keg
+                ? ExperienceSource.fromKeg(keg, context)
                 : ExperienceSource.fromPlayer(player, context);
         return new ExperienceBottlerScreenHandler(syncId, inventory, source);
       }

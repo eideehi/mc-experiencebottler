@@ -32,7 +32,7 @@ import net.minecraft.resources.Identifier;
 public class Identifiers {
   public static final Identifier EXPERIENCE_BOTTLER = identifier("experience_bottler");
   public static final Identifier BOTTLED_EXPERIENCE = identifier("bottled_experience");
-  public static final Identifier EXPERIENCE_BARREL = identifier("experience_barrel");
+  public static final Identifier EXPERIENCE_KEG = identifier("experience_keg");
 
   private Identifiers() {}
 }
