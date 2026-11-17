@@ -46,6 +46,46 @@ class ExperienceUtilTest {
   }
 
   @Test
+  void experienceToStoreTakesPointsAboveLevelStartOrOneWholeLevel() {
+    // No experience at all.
+    assertEquals(0L, ExperienceUtil.getExperienceToStore(0, 0f));
+    // Mid-level: only the points above the start of the current level.
+    assertEquals(4L, ExperienceUtil.getExperienceToStore(0, 4f / 7f));
+    assertEquals(5L, ExperienceUtil.getExperienceToStore(5, 5f / 17f));
+    assertEquals(50L, ExperienceUtil.getExperienceToStore(30, 50f / 112f));
+    // Exactly at the start of a level above 0: the whole previous level.
+    assertEquals(7L, ExperienceUtil.getExperienceToStore(1, 0f));
+    assertEquals(35L, ExperienceUtil.getExperienceToStore(15, 0f));
+    assertEquals(107L, ExperienceUtil.getExperienceToStore(30, 0f));
+    assertEquals(
+        totalExperienceAtLevel(21863) - totalExperienceAtLevel(21862),
+        ExperienceUtil.getExperienceToStore(21863, 0f));
+  }
+
+  @Test
+  void experienceToNextLevelIsTheRemainderOfTheCurrentLevel() {
+    assertEquals(7L, ExperienceUtil.getExperienceToNextLevel(0, 0f));
+    assertEquals(3L, ExperienceUtil.getExperienceToNextLevel(0, 4f / 7f));
+    assertEquals(12L, ExperienceUtil.getExperienceToNextLevel(5, 5f / 17f));
+    assertEquals(37L, ExperienceUtil.getExperienceToNextLevel(15, 0f));
+    assertEquals(62L, ExperienceUtil.getExperienceToNextLevel(30, 50f / 112f));
+    assertEquals(
+        totalExperienceAtLevel(21863) - totalExperienceAtLevel(21862),
+        ExperienceUtil.getExperienceToNextLevel(21862, 0f));
+    // No level above the highest representable one, so nothing is needed.
+    assertEquals(0L, ExperienceUtil.getExperienceToNextLevel(21863, 0f));
+    assertEquals(0L, ExperienceUtil.getExperienceToNextLevel(21863, 0.5f));
+  }
+
+  @Test
+  void experienceToNextLevelCoversProgressThatLagsBehindTheTotal() {
+    // A full bar that did not level up: vanilla needs one more point.
+    assertEquals(1L, ExperienceUtil.getExperienceToNextLevel(6, Float.intBitsToFloat(0x3f7fffff)));
+    // Progress built by vanilla pickups: 6 points would stop at 0.99999994F, 7 level up.
+    assertEquals(7L, ExperienceUtil.getExperienceToNextLevel(6, Float.intBitsToFloat(0x3f2f286b)));
+  }
+
+  @Test
   void getLevelFromTotalExperienceMatchesExactLevelTotals() {
     for (int level = 0; level <= 250; ++level) {
       long totalExperience = totalExperienceAtLevel(level);

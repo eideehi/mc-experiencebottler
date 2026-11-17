@@ -27,8 +27,11 @@ package net.eidee.minecraft.experiencebottler.core.init;
 import javax.annotation.ParametersAreNonnullByDefault;
 import net.eidee.minecraft.experiencebottler.annotation.MethodsReturnNonnullByDefault;
 import net.eidee.minecraft.experiencebottler.block.Blocks;
+import net.eidee.minecraft.experiencebottler.block.ExperienceBarrelBlock;
+import net.eidee.minecraft.experiencebottler.block.entity.BlockEntityTypes;
 import net.eidee.minecraft.experiencebottler.core.constants.Identifiers;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -74,5 +77,20 @@ public class BlockInitializer {
         CreativeModeTabs.FUNCTIONAL_BLOCKS,
         null,
         Identifiers.EXPERIENCE_BOTTLER);
+    register(
+        Blocks.EXPERIENCE_BARREL,
+        new BlockItem(
+            Blocks.EXPERIENCE_BARREL,
+            new Item.Properties()
+                .setId(ResourceKey.create(Registries.ITEM, Identifiers.EXPERIENCE_BARREL))
+                .useBlockDescriptionPrefix()),
+        CreativeModeTabs.FUNCTIONAL_BLOCKS,
+        null,
+        Identifiers.EXPERIENCE_BARREL);
+    Registry.register(
+        BuiltInRegistries.BLOCK_ENTITY_TYPE,
+        Identifiers.EXPERIENCE_BARREL,
+        BlockEntityTypes.EXPERIENCE_BARREL);
+    UseBlockCallback.EVENT.register(ExperienceBarrelBlock::onUseBlock);
   }
 }

@@ -14,6 +14,22 @@ A working demo has been uploaded to [YouTube](https://youtu.be/ZtUIFA9R_CE).
 
 [![YouTube thumbnail](docs/images/readme/demo-thumbnail.png)](https://youtu.be/ZtUIFA9R_CE)
 
+## Experience Barrel
+
+The Experience Barrel stores experience points. It has no GUI and is used by right-clicking it:
+
+- **Right-click with an empty main hand** to store your experience. Each click stores the experience above the start of your current level; if you are exactly at the start of a level, it stores one whole level.
+- **Right-click while holding bottled experience in your main hand** to pour one bottle into the barrel. You get an empty glass bottle back.
+- **Sneak and right-click** to release experience as experience orbs in front of the barrel. Each click releases the experience you need to reach your next level, or everything that is left in the barrel. This works whatever you hold, so you can hold a tool that should be repaired.
+
+Right-clicking with any other item uses that item as usual, so you can place an Experience Bottler on top of the barrel. A bottler placed directly on top of a barrel bottles the barrel's experience instead of yours.
+
+Released orbs are ordinary experience orbs: Mending repairs items with them, any player can pick them up, and they disappear if nobody picks them up in time.
+
+Breaking a barrel keeps its stored experience in the dropped item, and placing that item restores it.
+
+Recipe: a vanilla barrel surrounded by 8 iron ingots.
+
 ## About rare case bugs
 
 If a player's level is abnormally high, the experience calculation logic may not work correctly. This does not occur unless the player's level exceeds 21863, so it generally doesn't matter to most players, but keep it in the back of your mind.

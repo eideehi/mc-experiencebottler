@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "experiencebottler:experience_bottler"
+    "experiencebottler:experience_bottler",
+    "experiencebottler:experience_barrel"
   ]
 }

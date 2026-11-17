@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "experiencebottler:block/experience_barrel"},
+    "facing=south": {"model": "experiencebottler:block/experience_barrel", "y": 180},
+    "facing=west": {"model": "experiencebottler:block/experience_barrel", "y": 270},
+    "facing=east": {"model": "experiencebottler:block/experience_barrel", "y": 90}
+  }
+}

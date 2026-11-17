@@ -27,6 +27,7 @@ package net.eidee.minecraft.experiencebottler.screen;
 import javax.annotation.ParametersAreNonnullByDefault;
 import net.eidee.minecraft.experiencebottler.annotation.MethodsReturnNonnullByDefault;
 import net.eidee.minecraft.experiencebottler.block.Blocks;
+import net.eidee.minecraft.experiencebottler.block.entity.ExperienceBarrelBlockEntity;
 import net.eidee.minecraft.experiencebottler.util.ExperienceUtil;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -86,16 +87,7 @@ public abstract class ExperienceSource implements Container {
   }
 
   public static ExperienceSource fromPlayer(Player player, ContainerLevelAccess context) {
-    return new ExperienceSource(new ItemStack(net.minecraft.world.level.block.Blocks.GLASS)) {
-      /** The stack the cached value below was last written into, compared by identity. */
-      private ItemStack lastWrittenStack = ItemStack.EMPTY;
-
-      /**
-       * Total experience last written to the backing stack. {@link #getTotalExperience()} is never
-       * negative, so -1 reliably marks "nothing written yet".
-       */
-      private long lastWrittenTotalExperience = -1L;
-
+    return new ServerExperienceSource() {
       @Override
       public Component getSourceName() {
         return Component.translatable("gui.experiencebottler.label.experience_source.player");
@@ -113,49 +105,50 @@ public abstract class ExperienceSource implements Container {
       }
 
       @Override
-      public void setChanged() {
-        // This runs once per slot sweep in AbstractContainerMenu#broadcastChanges (via HiddenSlot),
-        // so roughly 20 times per second per open screen. Skip the NBT copy/rewrite unless the
-        // value actually differs from what is already stored in the current stack. The cache key
-        // deliberately omits getSourceName(), which is a constant for this instance; if this source
-        // ever gets a name that can change at runtime, the key must include it too. Caveat: this
-        // guard trusts that nothing else mutates this exact ItemStack instance's CUSTOM_DATA in
-        // place - getItem() exposes the real backing object, not a copy. No code in this repo does
-        // that today; if it ever does, this cache would not detect or repair the resulting mismatch.
-        ItemStack stack = getItem(0);
-        if (stack.isEmpty()) {
-          // clearContent()/removeItemNoUpdate() route here with the shared ItemStack.EMPTY
-          // singleton. Unlike getComponents()/get()/has() - which hide the backing component map
-          // whenever isEmpty() is true - ItemStack#set writes into it directly with no such guard,
-          // so calling it here would mutate that shared singleton's internal state for no
-          // observable benefit (nothing will ever read it back through the normal API, since
-          // isEmpty() stays true). Skip the wasted write; there is nothing to sync into a stack
-          // that is being discarded anyway.
-          return;
-        }
-        long totalExperience = getTotalExperience();
-        if (stack == lastWrittenStack && totalExperience == lastWrittenTotalExperience) {
-          return;
-        }
-        lastWrittenStack = stack;
-        lastWrittenTotalExperience = totalExperience;
-
-        CustomData.update(
-            DataComponents.CUSTOM_DATA,
-            stack,
-            (nbt) -> {
-              nbt.putString("SourceName", getSourceName().getString());
-              nbt.putLong("TotalExperience", totalExperience);
-            });
-      }
-
-      @Override
       public boolean stillValid(Player user) {
         return player.getUUID().equals(user.getUUID())
             && context.evaluate(
                 (world, pos) ->
                     world.getBlockState(pos).is(Blocks.EXPERIENCE_BOTTLER)
                         && player.distanceToSqr(
+                                pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5)
+                            <= 64.0,
+                false);
+      }
+    };
+  }
+
+  /**
+   * Creates the source of a bottler placed directly on top of an experience barrel. The source
+   * stays valid only while the bottler and that same barrel are in place.
+   */
+  public static ExperienceSource fromBarrel(
+      ExperienceBarrelBlockEntity barrel, ContainerLevelAccess context) {
+    return new ServerExperienceSource() {
+      @Override
+      public Component getSourceName() {
+        return Blocks.EXPERIENCE_BARREL.getName();
+      }
+
+      @Override
+      public long getTotalExperience() {
+        return barrel.getStoredExperience();
+      }
+
+      @Override
+      public void removeExperience(int experience) {
+        barrel.removeExperience(experience);
+        setChanged();
+      }
+
+      @Override
+      public boolean stillValid(Player user) {
+        return !barrel.isRemoved()
+            && context.evaluate(
+                (world, pos) ->
+                    world.getBlockState(pos).is(Blocks.EXPERIENCE_BOTTLER)
+                        && world.getBlockEntity(pos.below()) == barrel
+                        && user.distanceToSqr(
                                 pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5)
                             <= 64.0,
                 false);
@@ -235,5 +228,58 @@ public abstract class ExperienceSource implements Container {
       }
     }
     return "{}";
+  }
+
+  /** A source on the server that writes its name and total experience into the synced stack. */
+  private abstract static class ServerExperienceSource extends ExperienceSource {
+    /** The stack the cached value below was last written into, compared by identity. */
+    private ItemStack lastWrittenStack = ItemStack.EMPTY;
+
+    /**
+     * Total experience last written to the backing stack. {@link #getTotalExperience()} is never
+     * negative, so -1 reliably marks "nothing written yet".
+     */
+    private long lastWrittenTotalExperience = -1L;
+
+    private ServerExperienceSource() {
+      super(new ItemStack(net.minecraft.world.level.block.Blocks.GLASS));
+    }
+
+    @Override
+    public void setChanged() {
+      // This runs once per slot sweep in AbstractContainerMenu#broadcastChanges (via HiddenSlot),
+      // so roughly 20 times per second per open screen. Skip the NBT copy/rewrite unless the
+      // value actually differs from what is already stored in the current stack. The cache key
+      // deliberately omits getSourceName(), which is a constant for each instance; if a source
+      // ever gets a name that can change at runtime, the key must include it too. Caveat: this
+      // guard trusts that nothing else mutates this exact ItemStack instance's CUSTOM_DATA in
+      // place - getItem() exposes the real backing object, not a copy. No code in this repo does
+      // that today; if it ever does, this cache would not detect or repair the resulting mismatch.
+      ItemStack stack = getItem(0);
+      if (stack.isEmpty()) {
+        // clearContent()/removeItemNoUpdate() route here with the shared ItemStack.EMPTY
+        // singleton. Unlike getComponents()/get()/has() - which hide the backing component map
+        // whenever isEmpty() is true - ItemStack#set writes into it directly with no such guard,
+        // so calling it here would mutate that shared singleton's internal state for no
+        // observable benefit (nothing will ever read it back through the normal API, since
+        // isEmpty() stays true). Skip the wasted write; there is nothing to sync into a stack
+        // that is being discarded anyway.
+        return;
+      }
+      long totalExperience = getTotalExperience();
+      if (stack == lastWrittenStack && totalExperience == lastWrittenTotalExperience) {
+        return;
+      }
+      lastWrittenStack = stack;
+      lastWrittenTotalExperience = totalExperience;
+
+      CustomData.update(
+          DataComponents.CUSTOM_DATA,
+          stack,
+          (nbt) -> {
+            nbt.putString("SourceName", getSourceName().getString());
+            nbt.putLong("TotalExperience", totalExperience);
+          });
+    }
   }
 }

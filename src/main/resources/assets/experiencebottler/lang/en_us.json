@@ -1,5 +1,6 @@
 {
   "block.experiencebottler.experience_bottler": "Experience Bottler",
+  "block.experiencebottler.experience_barrel": "Experience Barrel",
   "item.experiencebottler.bottled_experience": "Bottled Experience",
   "item.experiencebottler.bottled_experience.tooltip.0": "Experience Points: %s",
   "item.experiencebottler.bottled_experience.tooltip.1": "When used, the level will be %d",
@@ -18,5 +19,11 @@
   "narration.experiencebottler.experience_type_toggle_button.usage.hovered": "Left click to toggle",
   "narration.experiencebottler.experience_type_toggle_button.info.current_type": "Now displayed as %s",
   "narration.experiencebottler.experience_input_field": "Text Input: Input the experience to be bottled",
-  "narration.experiencebottler.experience_input_field.info.value": "Current values are %d %s"
+  "narration.experiencebottler.experience_input_field.info.value": "Current values are %d %s",
+  "item.experiencebottler.experience_barrel.tooltip": "Stored Experience: %s",
+  "message.experiencebottler.experience_barrel.stored": "Stored %s XP in the barrel (Barrel: %s XP)",
+  "message.experiencebottler.experience_barrel.poured": "Poured %s XP into the barrel (Barrel: %s XP)",
+  "message.experiencebottler.experience_barrel.released": "Released %s XP from the barrel (Barrel: %s XP)",
+  "message.experiencebottler.experience_barrel.amount": "Barrel: %s XP",
+  "message.experiencebottler.experience_barrel.full": "The barrel is full (Barrel: %s XP)"
 }

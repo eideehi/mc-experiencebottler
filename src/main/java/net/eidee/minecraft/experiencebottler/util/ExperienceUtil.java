@@ -122,6 +122,54 @@ public class ExperienceUtil {
     return result > MAX_EXPERIENCE ? MAX_EXPERIENCE : result;
   }
 
+  /**
+   * Calculates the experience that one store at an experience barrel takes from a player: the
+   * points above the start of the current level, or the whole previous level when the player is
+   * exactly at the start of a level above 0.
+   *
+   * @param level Current level
+   * @param progress Progress to the next level
+   * @return The experience to store, never negative; 0 for a player without experience.
+   */
+  public static long getExperienceToStore(long level, float progress) {
+    long clampedLevel = Math.min(Math.max(level, 0L), MAX_SAFE_LEVEL);
+    long aboveLevelStart =
+        getTotalExperienceToReachLevel(clampedLevel, progress)
+            - getTotalExperienceToReachLevel(clampedLevel, 0f);
+    if (aboveLevelStart > 0) {
+      return aboveLevelStart;
+    }
+    return clampedLevel > 0 ? getNextLevelExperience(clampedLevel - 1) : 0L;
+  }
+
+  /**
+   * Calculates the experience a player needs for vanilla to show the next level when it is added in
+   * one step. That is the difference in total experience, except when the player's float progress
+   * lags behind it: then it is up to one more point, and at least 1 for a full bar that did not
+   * level up.
+   *
+   * @param level Current level
+   * @param progress Progress to the next level
+   * @return The experience needed, or 0 when no higher level can be represented.
+   */
+  public static long getExperienceToNextLevel(long level, float progress) {
+    if (level >= MAX_SAFE_LEVEL) {
+      return 0L;
+    }
+    long amount =
+        Math.max(
+            1L,
+            getTotalExperienceToReachLevel(level + 1, 0f)
+                - getTotalExperienceToReachLevel(level, progress));
+    long levelCost = getNextLevelExperience(level);
+    // Player.giveExperiencePoints adds amount / levelCost to the float progress and raises the
+    // level only once it reaches 1.0F, which the rounded total can miss by one point.
+    while (amount < levelCost && progress + (float) amount / (float) levelCost < 1.0F) {
+      amount++;
+    }
+    return amount;
+  }
+
   /** Return the current total experience of the player. */
   public static long getTotalExperience(Player player) {
     return getTotalExperienceToReachLevel(player.experienceLevel, player.experienceProgress);
