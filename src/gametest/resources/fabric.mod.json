@@ -8,6 +8,10 @@
     "fabric-gametest": [
       "net.eidee.minecraft.experiencebottler.gametest.ExperienceBottlerGameTests",
       "net.eidee.minecraft.experiencebottler.gametest.ExperienceKegGameTests"
+    ],
+    "fabric-client-gametest": [
+      "net.eidee.minecraft.experiencebottler.gametest.ExperienceBottlerClientGameTests",
+      "net.eidee.minecraft.experiencebottler.gametest.ExperienceKegClientGameTest"
     ]
   }
 }

@@ -23,6 +23,15 @@ jobs:
           distribution: 'temurin'
           java-version: '25'
 
+      - name: Install client GameTest dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth mesa-vulkan-drivers
+
+      - name: Run client GameTests
+        timeout-minutes: 30
+        run: ./gradlew --no-daemon runClientGameTest
+
       - name: Ensure secrets are present
         shell: bash
         env:

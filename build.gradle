@@ -70,8 +70,16 @@ fabricApi {
         createSourceSet = true
         modId = "experiencebottler-test"
         enableGameTests = true
-        enableClientGameTests = false
+        enableClientGameTests = true
         eula = true
+    }
+}
+
+loom {
+    runs {
+        clientGameTest {
+            property "fabric.client.gametest.modid", "experiencebottler-test"
+        }
     }
 }
 

@@ -49,6 +49,12 @@ The player experience calculation supports up to 2,147,483,647 XP. Above that to
 | fr_fr | ɪѕнɪ_ѕαʍα | 100% |
 | es_es | Bruno Collazo | 100% |
 
+## Development tests
+
+Use JDK 25. Run `./gradlew build` to build the mod and run unit tests and server GameTests.
+
+Run `./gradlew runClientGameTest` from a graphical session to run client GameTests locally. The tagged release workflow runs this task under Xvfb before publishing.
+
 ## Contacts
 
 [Open an issue](https://github.com/eideehi/mc-experiencebottler/issues) for bug reports, feature requests, and other feedback.
