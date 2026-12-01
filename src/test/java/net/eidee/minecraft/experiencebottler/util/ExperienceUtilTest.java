@@ -63,6 +63,13 @@ class ExperienceUtilTest {
   }
 
   @Test
+  void experienceToStoreAcceptsTheLastRepresentablePoint() {
+    // At level 21863 the first 75704 points of the bar still fit in a signed int.
+    assertEquals(75_704L, ExperienceUtil.getExperienceToStore(21_863, 75_704f / 196_609f));
+    assertEquals(0L, ExperienceUtil.getExperienceToStore(21_863, 75_705f / 196_609f));
+  }
+
+  @Test
   void experienceToNextLevelIsTheRemainderOfTheCurrentLevel() {
     assertEquals(7L, ExperienceUtil.getExperienceToNextLevel(0, 0f));
     assertEquals(3L, ExperienceUtil.getExperienceToNextLevel(0, 4f / 7f));

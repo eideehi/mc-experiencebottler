@@ -36,6 +36,7 @@ import net.eidee.minecraft.experiencebottler.component.type.BottledExperienceCom
 import net.eidee.minecraft.experiencebottler.component.type.StoredExperienceComponent;
 import net.eidee.minecraft.experiencebottler.item.Items;
 import net.eidee.minecraft.experiencebottler.screen.ExperienceBottlerScreenHandler;
+import net.eidee.minecraft.experiencebottler.screen.ExperienceSource;
 import net.eidee.minecraft.experiencebottler.util.ExperienceUtil;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.gametest.v1.CustomTestMethodInvoker;
@@ -60,6 +61,7 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -87,6 +89,7 @@ public class ExperienceKegGameTests implements CustomTestMethodInvoker {
   private static final int HIDDEN_SOURCE_SLOT = 2;
   private static final int INPUT_SLOT = 0;
   private static final int RESULT_SLOT = 1;
+  private static final int OFFHAND_SWAP_BUTTON = 40;
 
   private static ExperienceKegBlockEntity placeKeg(
       GameTestHelper context, BlockPos pos, long storedExperience) {
@@ -356,6 +359,40 @@ public class ExperienceKegGameTests implements CustomTestMethodInvoker {
     assertStored(
         context, keg, Long.MAX_VALUE - 4L, "a full keg should not take any experience");
     assertPlayerExperience(context, player, 60L, "the player should keep all their experience");
+    context.succeed();
+  }
+
+  @GameTest
+  public void emptyHandStorePreservesExperienceAtLevel30000(GameTestHelper context) {
+    assertHighLevelStorePreservesExperience(context, 30_000, 0.0F);
+  }
+
+  @GameTest
+  public void emptyHandStorePreservesProgressAboveTheExperienceCap(GameTestHelper context) {
+    // At level 21863, this bar contains 147457 points and only 75704 fit below the cap.
+    assertHighLevelStorePreservesExperience(context, 21_863, 0.75F);
+  }
+
+  private static void assertHighLevelStorePreservesExperience(
+      GameTestHelper context, int level, float progress) {
+    long stored = 100L;
+    ExperienceKegBlockEntity keg = placeKeg(context, KEG_POS, stored);
+    Player player = survivalPlayer(context);
+    player.experienceLevel = level;
+    player.experienceProgress = progress;
+    player.totalExperience = Integer.MAX_VALUE;
+    long levelStart = (level * (9L * level - 325L) + 4_440L) / 2L;
+    context.assertTrue(
+        levelStart + Math.round(player.getXpNeededForNextLevel() * progress) > Integer.MAX_VALUE,
+        "the initial level and bar should exceed the experience cap");
+
+    context.useBlock(KEG_POS, player);
+
+    assertStored(context, keg, stored, "refusal should preserve the keg balance");
+    context.assertValueEqual(player.experienceLevel, level, "refusal should preserve the level");
+    context.assertValueEqual(player.experienceProgress, progress, "refusal should preserve the bar");
+    context.assertValueEqual(
+        player.totalExperience, Integer.MAX_VALUE, "refusal should preserve tracked experience");
     context.succeed();
   }
 
@@ -649,6 +686,12 @@ public class ExperienceKegGameTests implements CustomTestMethodInvoker {
         openBottlerMenu(context, KEG_POS.above(), player);
 
     CompoundTag synced = syncedSourceData(handler);
+    ExperienceSource clientSource = ExperienceSource.forClient();
+    clientSource.setItem(0, handler.getSlot(HIDDEN_SOURCE_SLOT).getItem().copy());
+    context.assertValueEqual(
+        clientSource.getSourceName(),
+        Blocks.EXPERIENCE_KEG.getName(),
+        "the source name should remain translatable on the client");
     context.assertValueEqual(
         synced.getStringOr("SourceName", ""),
         Blocks.EXPERIENCE_KEG.getName().getString(),
@@ -684,6 +727,131 @@ public class ExperienceKegGameTests implements CustomTestMethodInvoker {
         "the menu should name the player as its source");
     bottleExperience(handler, player, 100);
     assertPlayerExperience(context, player, 150L, "bottling should take the player's experience");
+    context.succeed();
+  }
+
+  @GameTest
+  public void resultSwapsToHotbarAndOffhandFromKeg(GameTestHelper context) {
+    assertResultSwaps(context, true);
+  }
+
+  @GameTest
+  public void resultSwapsToHotbarAndOffhandFromPlayer(GameTestHelper context) {
+    assertResultSwaps(context, false);
+  }
+
+  @GameTest
+  public void bottlerRefusesToDebitAnUnrepresentablePlayerBalance(GameTestHelper context) {
+    context.setBlock(KEG_POS, Blocks.EXPERIENCE_BOTTLER);
+    Player player = survivalPlayer(context);
+    ExperienceUtil.addExperience(player, 250);
+    ExperienceBottlerScreenHandler menu = openBottlerMenu(context, KEG_POS, player);
+    prepareBottling(menu, 100);
+    context.assertTrue(menu.getSlot(RESULT_SLOT).hasItem(), "a supported balance should offer a bottle");
+
+    player.experienceLevel = 30_000;
+    player.experienceProgress = 0.5F;
+    menu.clicked(RESULT_SLOT, 0, ContainerInput.SWAP, player);
+    menu.broadcastChanges();
+
+    context.assertTrue(player.getInventory().getItem(0).isEmpty(), "the swap should return nothing");
+    context.assertFalse(menu.getSlot(RESULT_SLOT).hasItem(), "the unavailable result should clear");
+    context.assertValueEqual(menu.getSlot(INPUT_SLOT).getItem().getCount(), 1, "keep the glass");
+    context.assertValueEqual(player.experienceLevel, 30_000, "keep the player's level");
+    context.assertValueEqual(player.experienceProgress, 0.5F, "keep the player's progress");
+    context.succeed();
+  }
+
+  private static void assertResultSwaps(GameTestHelper context, boolean fromKeg) {
+    BlockPos kegPos = fromKeg ? KEG_POS : KEG_POS.east(2);
+    ExperienceKegBlockEntity keg = placeKeg(context, kegPos, 500L);
+    context.setBlock(KEG_POS.above(), Blocks.EXPERIENCE_BOTTLER);
+    Player player = survivalPlayer(context);
+    ExperienceUtil.addExperience(player, 250);
+    ExperienceBottlerScreenHandler handler = openBottlerMenu(context, KEG_POS.above(), player);
+    handler.getSlot(INPUT_SLOT).set(new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE, 2));
+    int request = 100;
+    handler.setBottlingExperience(request);
+
+    Inventory inventory = player.getInventory();
+    inventory.setItem(0, new ItemStack(net.minecraft.world.item.Items.STONE));
+    handler.clicked(RESULT_SLOT, 0, ContainerInput.SWAP, player);
+
+    context.assertTrue(
+        inventory.getItem(0).is(net.minecraft.world.item.Items.STONE), "stone should stay put");
+    assertStored(context, keg, 500L, "a blocked swap should leave the keg unchanged");
+    assertPlayerExperience(
+        context, player, 250L, "a blocked swap should leave experience unchanged");
+    context.assertValueEqual(
+        handler.getSlot(INPUT_SLOT).getItem().getCount(),
+        2,
+        "a blocked swap should keep both bottles");
+    inventory.setItem(0, ItemStack.EMPTY);
+
+    int swaps = 0;
+    for (int destination : new int[] {0, OFFHAND_SWAP_BUTTON}) {
+      handler.clicked(RESULT_SLOT, destination, ContainerInput.SWAP, player);
+      swaps++;
+
+      ItemStack taken = inventory.getItem(destination);
+      context.assertTrue(taken.is(Items.BOTTLED_EXPERIENCE), "the swap should deliver a bottle");
+      context.assertValueEqual(taken.getCount(), 1, "the swap should deliver exactly one bottle");
+      context.assertValueEqual(
+          BottledExperienceComponent.getExperienceValue(taken),
+          request,
+          "the bottle should hold the requested experience");
+      context.assertValueEqual(
+          handler.getSlot(INPUT_SLOT).getItem().getCount(),
+          2 - swaps,
+          "each swap should consume exactly one glass bottle");
+      long cost = (long) request * swaps;
+      assertStored(context, keg, 500L - (fromKeg ? cost : 0L), "the keg balance should be exact");
+      assertPlayerExperience(
+          context, player, 250L - (fromKeg ? 0L : cost), "the player balance should be exact");
+    }
+    context.succeed();
+  }
+
+  @GameTest
+  public void openBottlerMenusRefreshAfterExternalKegChanges(GameTestHelper context) {
+    ExperienceKegBlockEntity keg = placeKeg(context, KEG_POS, 50L);
+    BlockPos bottlerPos = KEG_POS.above();
+    context.setBlock(bottlerPos, Blocks.EXPERIENCE_BOTTLER);
+    ExperienceBottlerScreenHandler survival =
+        openBottlerMenu(context, bottlerPos, survivalPlayer(context));
+    ExperienceBottlerScreenHandler creative =
+        openBottlerMenu(context, bottlerPos, creativePlayer(context));
+    List<ExperienceBottlerScreenHandler> menus = List.of(survival, creative);
+    int request = 100;
+    for (ExperienceBottlerScreenHandler menu : menus) {
+      prepareBottling(menu, request);
+      context.assertTrue(menu.getSlot(RESULT_SLOT).getItem().isEmpty(), "the keg starts below cost");
+    }
+
+    context.assertTrue(keg.addExperience(50L), "the keg should accept an external deposit");
+    for (ExperienceBottlerScreenHandler menu : menus) {
+      menu.broadcastChanges();
+      ItemStack result = menu.getSlot(RESULT_SLOT).getItem();
+      context.assertTrue(result.is(Items.BOTTLED_EXPERIENCE), "the deposit should fill the preview");
+      context.assertValueEqual(
+          BottledExperienceComponent.getExperienceValue(result),
+          request,
+          "the request should stay selected");
+    }
+
+    Player otherPlayer = survivalPlayer(context);
+    ExperienceBottlerScreenHandler otherMenu = openBottlerMenu(context, bottlerPos, otherPlayer);
+    ItemStack taken = bottleExperience(otherMenu, otherPlayer, request);
+    context.assertTrue(taken.is(Items.BOTTLED_EXPERIENCE), "another menu should take the bottle");
+    assertStored(context, keg, 0L, "the other menu should empty the keg");
+    for (ExperienceBottlerScreenHandler menu : menus) {
+      menu.broadcastChanges();
+      context.assertTrue(menu.getSlot(RESULT_SLOT).getItem().isEmpty(), "the preview should clear");
+      context.assertValueEqual(
+          menu.getSlot(INPUT_SLOT).getItem().getCount(),
+          1,
+          "the menus should keep their glass bottles");
+    }
     context.succeed();
   }
 
@@ -874,7 +1042,22 @@ public class ExperienceKegGameTests implements CustomTestMethodInvoker {
         BottledExperienceComponent.getExperienceValue(taken),
         100,
         "a creative player should still get the bottle");
+    context.assertTrue(
+        handler.getSlot(RESULT_SLOT).getItem().isEmpty(),
+        "a creative take should leave the preview empty until the next broadcast");
+
+    handler.broadcastChanges();
+
+    ItemStack preview = handler.getSlot(RESULT_SLOT).getItem();
+    context.assertTrue(preview.is(Items.BOTTLED_EXPERIENCE), "the broadcast should refill the preview");
+    context.assertValueEqual(
+        BottledExperienceComponent.getExperienceValue(preview),
+        100,
+        "the refilled preview should keep the selected request");
+    context.assertValueEqual(
+        handler.getSlot(INPUT_SLOT).getItem().getCount(), 1, "creative bottling should keep the glass");
     assertStored(context, keg, 500L, "creative bottling should not take from the keg");
+    assertPlayerExperience(context, player, 0L, "creative bottling should leave the player unchanged");
     context.succeed();
   }
 

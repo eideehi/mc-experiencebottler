@@ -50,12 +50,12 @@ public abstract class ExperienceSource implements Container {
 
   public static ExperienceSource forClient() {
     return new ExperienceSource(new ItemStack(net.minecraft.world.level.block.Blocks.GLASS)) {
-      private String sourceName = "";
+      private Component sourceName = Component.empty();
       private long totalExperience;
 
       @Override
       public Component getSourceName() {
-        return Component.literal(sourceName);
+        return sourceName;
       }
 
       @Override
@@ -70,12 +70,12 @@ public abstract class ExperienceSource implements Container {
 
       @Override
       public void setChanged() {
-        CompoundTag nbt =
-            getItem(0)
-                .getComponents()
-                .getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
-                .copyTag();
-        sourceName = nbt.getString("SourceName").orElse("");
+        ItemStack synced = getItem(0);
+        CompoundTag nbt = synced.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        sourceName = synced.get(DataComponents.CUSTOM_NAME);
+        if (sourceName == null) {
+          sourceName = Component.literal(nbt.getStringOr("SourceName", ""));
+        }
         totalExperience = nbt.getLong("TotalExperience").orElse(0L);
       }
 
@@ -95,6 +95,11 @@ public abstract class ExperienceSource implements Container {
 
       @Override
       public long getTotalExperience() {
+        if (!player.isCreative()
+            && !ExperienceUtil.canDebitPlayerExperience(
+                player.experienceLevel, player.experienceProgress)) {
+          return 0L;
+        }
         return ExperienceUtil.getTotalExperience(player);
       }
 
@@ -249,28 +254,23 @@ public abstract class ExperienceSource implements Container {
 
     @Override
     public void setChanged() {
-      // This runs once per slot sweep in AbstractContainerMenu#broadcastChanges (via HiddenSlot),
-      // so roughly 20 times per second per open screen. Skip the NBT copy/rewrite unless the
-      // value actually differs from what is already stored in the current stack. The cache key
-      // deliberately omits getSourceName(), which is a constant for each instance; if a source
-      // ever gets a name that can change at runtime, the key must include it too. Caveat: this
-      // guard trusts that nothing else mutates this exact ItemStack instance's CUSTOM_DATA in
-      // place - getItem() exposes the real backing object, not a copy. No code in this repo does
-      // that today; if it ever does, this cache would not detect or repair the resulting mismatch.
-      ItemStack stack = getItem(0);
+      getItem(0);
+    }
+
+    @Override
+    public ItemStack getItem(int slot) {
+      // Vanilla reads this slot in every menu sync. Only rewrite a changed balance or a new stack.
+      ItemStack stack = super.getItem(slot);
       if (stack.isEmpty()) {
-        // clearContent()/removeItemNoUpdate() route here with the shared ItemStack.EMPTY
-        // singleton. Unlike getComponents()/get()/has() - which hide the backing component map
-        // whenever isEmpty() is true - ItemStack#set writes into it directly with no such guard,
-        // so calling it here would mutate that shared singleton's internal state for no
-        // observable benefit (nothing will ever read it back through the normal API, since
-        // isEmpty() stays true). Skip the wasted write; there is nothing to sync into a stack
-        // that is being discarded anyway.
-        return;
+        return stack;
       }
       long totalExperience = getTotalExperience();
       if (stack == lastWrittenStack && totalExperience == lastWrittenTotalExperience) {
-        return;
+        return stack;
+      }
+      if (stack != lastWrittenStack) {
+        // The component lets each client translate the source. SourceName also serves older clients.
+        stack.set(DataComponents.CUSTOM_NAME, getSourceName());
       }
       lastWrittenStack = stack;
       lastWrittenTotalExperience = totalExperience;
@@ -282,6 +282,7 @@ public abstract class ExperienceSource implements Container {
             nbt.putString("SourceName", getSourceName().getString());
             nbt.putLong("TotalExperience", totalExperience);
           });
+      return stack;
     }
   }
 }

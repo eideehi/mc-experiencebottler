@@ -111,15 +111,20 @@ public class ExperienceUtil {
    * @param progress Progress to the next level
    */
   public static long getTotalExperienceToReachLevel(long level, float progress) {
-    // Returns total XP at given level + fractional progress toward next level.
-    if (level <= 0) return progress > 0f ? Math.round(7L * Mth.clamp(progress, 0f, 1f)) : 0L;
-    long clampedLevel = level > MAX_SAFE_LEVEL ? MAX_SAFE_LEVEL : level;
-    long base = totalExperienceAtLevel(clampedLevel);
-    if (progress <= 0f) return base;
-    float clampedProgress = progress > 1f ? 1f : progress;
-    long extra = Math.round(getNextLevelExperience(clampedLevel) * clampedProgress);
-    long result = base + extra;
-    return result > MAX_EXPERIENCE ? MAX_EXPERIENCE : result;
+    long clampedLevel = Mth.clamp(level, 0L, MAX_SAFE_LEVEL);
+    return Math.min(
+        MAX_EXPERIENCE, totalExperienceAtLevel(clampedLevel) + pointsInLevel(clampedLevel, progress));
+  }
+
+  private static long pointsInLevel(long level, float progress) {
+    return Math.round(getNextLevelExperience(level) * Mth.clamp(progress, 0f, 1f));
+  }
+
+  /** Whether a debit can use the player's int total without first discarding experience. */
+  public static boolean canDebitPlayerExperience(long level, float progress) {
+    return level < MAX_SAFE_LEVEL
+        || (level == MAX_SAFE_LEVEL
+            && totalExperienceAtLevel(level) + pointsInLevel(level, progress) <= MAX_EXPERIENCE);
   }
 
   /**
@@ -129,13 +134,14 @@ public class ExperienceUtil {
    *
    * @param level Current level
    * @param progress Progress to the next level
-   * @return The experience to store, never negative; 0 for a player without experience.
+   * @return The experience to store, or 0 for an empty or unrepresentable balance.
    */
   public static long getExperienceToStore(long level, float progress) {
-    long clampedLevel = Math.min(Math.max(level, 0L), MAX_SAFE_LEVEL);
-    long aboveLevelStart =
-        getTotalExperienceToReachLevel(clampedLevel, progress)
-            - getTotalExperienceToReachLevel(clampedLevel, 0f);
+    if (!canDebitPlayerExperience(level, progress)) {
+      return 0;
+    }
+    long clampedLevel = Math.max(level, 0L);
+    long aboveLevelStart = pointsInLevel(clampedLevel, progress);
     if (aboveLevelStart > 0) {
       return aboveLevelStart;
     }

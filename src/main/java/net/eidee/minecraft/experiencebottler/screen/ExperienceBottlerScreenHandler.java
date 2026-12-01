@@ -47,17 +47,10 @@ public class ExperienceBottlerScreenHandler extends AbstractContainerMenu {
   private final Container input;
   private final Container result;
   private int bottlingExperience;
-  private int resultExperience;
 
   private final class ResultSlot extends Slot {
-    private int pendingResultExperience;
-
     private ResultSlot() {
       super(result, 0, 20, 85);
-    }
-
-    private void prepareTake() {
-      pendingResultExperience = resultExperience;
     }
 
     @Override
@@ -67,37 +60,16 @@ public class ExperienceBottlerScreenHandler extends AbstractContainerMenu {
 
     @Override
     public boolean mayPickup(Player player) {
-      return player.isCreative()
-          || (resultExperience > 0 && resultExperience <= experienceSource.getTotalExperience());
-    }
-
-    @Override
-    public ItemStack remove(int amount) {
-      if (hasItem() && amount > 0) {
-        prepareTake();
-      }
-      return super.remove(amount);
+      int experience = BottledExperienceComponent.getExperienceValue(getItem());
+      return experience > 0 && experience <= experienceSource.getTotalExperience();
     }
 
     @Override
     public void onTake(Player player, ItemStack stack) {
-      int experience = pendingResultExperience;
-      pendingResultExperience = 0;
       if (!player.isCreative()) {
-        // Deduct the experience before consuming the bottle. Consuming the bottle writes to the
-        // input container, whose setChanged() re-enters updateResult(); doing that first would run
-        // updateResult() against the not-yet-deducted experience and force a second corrective
-        // pass. Neither guard depends on the other's effect: the experience guard reads only the
-        // player's experience, and the bottle guard reads only the input stack.
-        if (experience > 0 && experience <= experienceSource.getTotalExperience()) {
-          experienceSource.removeExperience(experience);
-        }
-        ItemStack glassBottle = input.getItem(0).copy();
-        if (!glassBottle.isEmpty()) {
-          glassBottle.shrink(1);
-          input.setItem(0, glassBottle);
-        }
-        updateResult();
+        // Every take path supplies the transferred bottle, including hotbar and offhand swaps.
+        experienceSource.removeExperience(BottledExperienceComponent.getExperienceValue(stack));
+        input.removeItem(0, 1);
       }
     }
   }
@@ -117,13 +89,8 @@ public class ExperienceBottlerScreenHandler extends AbstractContainerMenu {
           }
         };
 
-    result =
-        new ResultContainer() {
-          @Override
-          public void setChanged() {
-            slotsChanged(this);
-          }
-        };
+    // Taking a preview must finish before it can refill, including a creative bulk take.
+    result = new ResultContainer();
 
     addSlot(
         new Slot(input, 0, 20, 44) {
@@ -159,36 +126,21 @@ public class ExperienceBottlerScreenHandler extends AbstractContainerMenu {
   }
 
   private void updateResult() {
-    // The skip checks below must look at the real contents of the result container, not only at
-    // resultExperience. A creative player taking the result empties the container through vanilla
-    // slot mechanics without ResultSlot#onTake resetting resultExperience, so the field alone would
-    // wrongly report "already up to date" and the preview would never be refilled.
     ItemStack current = result.getItem(0);
     if (bottlingExperience > 0
         && !input.getItem(0).isEmpty()
         && experienceSource.getTotalExperience() >= bottlingExperience) {
-      // Caveat: this only compares item, count, and the bottled-XP value - not every component.
-      // If another code path ever attaches an extra component to this result stack without
-      // changing bottlingExperience, that extra data survives here, where the old unconditional
-      // rebuild below would have discarded it. No code in this repo does that today.
-      if (resultExperience == bottlingExperience
-          && current.is(Items.BOTTLED_EXPERIENCE)
+      if (current.is(Items.BOTTLED_EXPERIENCE)
           && current.getCount() == 1
           && BottledExperienceComponent.getExperienceValue(current) == bottlingExperience) {
         return;
       }
       ItemStack bottledExperience = new ItemStack(Items.BOTTLED_EXPERIENCE);
       BottledExperienceComponent.setExperienceValue(bottledExperience, bottlingExperience);
-      resultExperience = bottlingExperience;
       result.setItem(0, bottledExperience);
-    } else {
-      if (resultExperience == 0 && current.isEmpty()) {
-        return;
-      }
-      resultExperience = 0;
+    } else if (!current.isEmpty()) {
       result.setItem(0, ItemStack.EMPTY);
     }
-    broadcastChanges();
   }
 
   @Environment(EnvType.CLIENT)
@@ -202,8 +154,10 @@ public class ExperienceBottlerScreenHandler extends AbstractContainerMenu {
   }
 
   public void setBottlingExperience(int value) {
-    bottlingExperience = value;
-    updateResult();
+    if (bottlingExperience != value) {
+      bottlingExperience = value;
+      broadcastChanges();
+    }
   }
 
   @Override
@@ -219,28 +173,20 @@ public class ExperienceBottlerScreenHandler extends AbstractContainerMenu {
   }
 
   @Override
-  public void slotsChanged(Container inventory) {
-    super.slotsChanged(inventory);
-    if (inventory == input || inventory == result || inventory == experienceSource) {
-      updateResult();
-    }
+  public void broadcastChanges() {
+    // Another player can deposit or withdraw XP while this menu is open.
+    updateResult();
+    super.broadcastChanges();
   }
 
   @Override
   public ItemStack quickMoveStack(Player player, int slotIndex) {
     ItemStack stack = ItemStack.EMPTY;
     Slot slot = slots.get(slotIndex);
-    if (slot.hasItem()) {
+    if (slot.hasItem() && slot.mayPickup(player)) {
       ItemStack stackInSlot = slot.getItem();
       stack = stackInSlot.copy();
-      if (slot.container == input) {
-        if (!moveItemStackTo(stackInSlot, 3, slots.size(), true)) {
-          return ItemStack.EMPTY;
-        }
-      } else if (slot.container == result) {
-        if (slot instanceof ResultSlot resultSlot) {
-          resultSlot.prepareTake();
-        }
+      if (slot.container == input || slot.container == result) {
         if (!moveItemStackTo(stackInSlot, 3, slots.size(), true)) {
           return ItemStack.EMPTY;
         }

@@ -39,13 +39,6 @@ public class HiddenSlot extends Slot {
   }
 
   @Override
-  public ItemStack getItem() {
-    ItemStack stack = super.getItem();
-    container.setChanged();
-    return stack;
-  }
-
-  @Override
   public boolean isActive() {
     return false;
   }

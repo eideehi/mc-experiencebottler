@@ -18,7 +18,7 @@ A working demo has been uploaded to [YouTube](https://youtu.be/ZtUIFA9R_CE).
 
 The Experience Keg stores experience points. It has no GUI and is used by right-clicking it:
 
-- **Right-click with an empty main hand** to store your experience. Each click stores the experience above the start of your current level; if you are exactly at the start of a level, it stores one whole level.
+- **Right-click with an empty main hand** to store your experience. Each click stores the experience above the start of your current level. At the start of a level, it stores one whole level. If your level and progress represent more than 2,147,483,647 XP, the keg skips the deposit to preserve your experience.
 - **Right-click while holding bottled experience in your main hand** to pour one bottle into the keg. You get an empty glass bottle back.
 - **Sneak and right-click** to release experience as experience orbs in front of the keg. Each click releases the experience you need to reach your next level, or everything that is left in the keg. This works whatever you hold, so you can hold a tool that should be repaired.
 
@@ -32,7 +32,7 @@ Recipe: a vanilla barrel surrounded by 8 iron ingots.
 
 ## About rare case bugs
 
-If a player's level is abnormally high, the experience calculation logic may not work correctly. This does not occur unless the player's level exceeds 21863, so it generally doesn't matter to most players, but keep it in the back of your mind.
+The player experience calculation supports up to 2,147,483,647 XP. Above that total, the keg and a survival bottler skip withdrawals from the player. A connected bottler can still draw from its keg. Drinking bottled experience at unusually high levels can exceed the supported range.
 
 ## Recipes
 
