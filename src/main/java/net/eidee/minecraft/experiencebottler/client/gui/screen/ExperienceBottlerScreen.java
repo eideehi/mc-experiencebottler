@@ -147,16 +147,19 @@ public class ExperienceBottlerScreen extends AbstractContainerScreen<ExperienceB
     } else if (input == afterBottlingExperience && input.isFocused()) {
       long source = sourceExperience.getExperiencePoint();
       long after = input.getExperiencePoint();
-      experienceValueToBottle.setExperiencePoint(Math.min(source - after, Integer.MAX_VALUE));
+      experienceValueToBottle.setExperiencePoint(source - after);
     }
 
-    int experience =
-        (int) Math.min(experienceValueToBottle.getExperiencePoint(), Integer.MAX_VALUE);
+    int experience = toBottlingAmount(experienceValueToBottle.getExperiencePoint());
     if (experience != lastSendExperience) {
       lastSendExperience = experience;
       menu.setBottlingExperience(experience);
       ClientPlayNetworking.send(new BottlingExperiencePacket(experience));
     }
+  }
+
+  static int toBottlingAmount(long amount) {
+    return amount > 0 && amount <= Integer.MAX_VALUE ? (int) amount : 0;
   }
 
   @Override
@@ -184,7 +187,8 @@ public class ExperienceBottlerScreen extends AbstractContainerScreen<ExperienceB
 
     afterBottlingExperience =
         addRenderableWidget(
-            new ExperienceInput(font, leftPos + 67, topPos + 95, this::onInputValueChange));
+            new ExperienceInput(
+                font, leftPos + 67, topPos + 95, Long.MAX_VALUE, this::onInputValueChange));
     addRenderableWidget(
         new ExperienceTypeToggleButton(
             leftPos + 163,

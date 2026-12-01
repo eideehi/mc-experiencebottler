@@ -45,7 +45,11 @@ import net.minecraft.network.chat.MutableComponent;
 @MethodsReturnNonnullByDefault
 @Environment(EnvType.CLIENT)
 public class ExperienceInput extends EditBox {
+  private static final int TEXT_MARGIN = 3;
+  private static final int COMPACT_DIGITS = 9;
+
   private final Font font;
+  private final long pointInputLimit;
   private final Consumer<ExperienceInput> inputChangeListener;
 
   private long experiencePoint;
@@ -69,8 +73,14 @@ public class ExperienceInput extends EditBox {
   private final int caretWidth;
 
   public ExperienceInput(Font font, int x, int y, Consumer<ExperienceInput> inputChangeListener) {
+    this(font, x, y, Integer.MAX_VALUE, inputChangeListener);
+  }
+
+  public ExperienceInput(
+      Font font, int x, int y, long pointInputLimit, Consumer<ExperienceInput> inputChangeListener) {
     super(font, x, y, 90, 18, Component.empty());
     this.font = font;
+    this.pointInputLimit = pointInputLimit;
     this.inputChangeListener = inputChangeListener;
     this.caretWidth = font.width("_");
     setBordered(false);
@@ -87,29 +97,29 @@ public class ExperienceInput extends EditBox {
     return isMinus ? -converted : converted;
   }
 
-  private long adjustExperienceValue(long value) {
-    return switch (experienceType) {
-      case POINT -> Math.min(value, Integer.MAX_VALUE);
-      case LEVEL -> Math.min(value, 21863);
-    };
+  static long appendDigit(long value, int digit, long limit) {
+    if (value > (Long.MAX_VALUE - digit) / 10) {
+      return limit;
+    }
+    return Math.min(value * 10 + digit, limit);
   }
 
   private void updateDisplayedValue(long value) {
-    long absValue = Math.abs(value);
-    if (absValue > Integer.MAX_VALUE) {
-      String symbol = value < 0 ? "--" : "++";
-      String text = Long.toString(absValue);
-      displayText = symbol + text.substring(text.length() - 9);
-    } else {
-      displayText = Long.toString(value);
+    String valueText = Long.toString(value);
+    displayText = valueText;
+    displayTextNegative = value < 0;
+    displayTextWidth = font.width(displayText);
+    int digits = valueText.length() - (displayTextNegative ? 1 : 0);
+    if (digits > COMPACT_DIGITS && displayTextWidth + caretWidth > getWidth() - 2 * TEXT_MARGIN) {
+      String symbol = displayTextNegative ? "--" : "++";
+      displayText = symbol + valueText.substring(valueText.length() - COMPACT_DIGITS);
+      displayTextWidth = font.width(displayText);
     }
 
     displayTextWithCaret = displayText + "_";
-    displayTextWidth = font.width(displayText);
     displayTextWithCaretWidth = font.width(displayTextWithCaret);
-    displayTextNegative = displayText.startsWith("-");
 
-    setValue(Long.toString(value));
+    setValue(valueText);
     moveCursorToEnd(false);
     updateTextColors();
   }
@@ -255,7 +265,7 @@ public class ExperienceInput extends EditBox {
     extractor.text(
         font,
         text,
-        right - textWidth - marginRight - 3,
+        right - textWidth - marginRight - TEXT_MARGIN,
         bottom - font.lineHeight - 3,
         getDisplayTextColor(),
         false);
@@ -300,13 +310,13 @@ public class ExperienceInput extends EditBox {
       return false;
     }
 
-    char character = (char) charInput.codepoint();
-    if (!Character.isDigit(character) || (character == '0' && inputValue == 0)) {
+    int digit = Character.digit(charInput.codepoint(), 10);
+    if (digit < 0 || (digit == 0 && inputValue == 0)) {
       return false;
     }
 
-    changeInputValue(
-        adjustExperienceValue((inputValue * 10) + Character.getNumericValue(character)));
+    long limit = experienceType.isPoint() ? pointInputLimit : 21863;
+    changeInputValue(appendDigit(inputValue, digit, limit));
     return true;
   }
 
