@@ -24,6 +24,7 @@
 
 package net.eidee.minecraft.experiencebottler.block;
 
+import java.util.Map;
 import javax.annotation.ParametersAreNonnullByDefault;
 import net.eidee.minecraft.experiencebottler.annotation.MethodsReturnNonnullByDefault;
 import net.eidee.minecraft.experiencebottler.block.entity.ExperienceKegBlockEntity;
@@ -44,6 +45,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
@@ -55,8 +57,13 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -68,6 +75,10 @@ import org.jetbrains.annotations.Nullable;
 @MethodsReturnNonnullByDefault
 public class ExperienceKegBlock extends BaseEntityBlock {
   public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
+
+  private static final double MODEL_CENTER = 8;
+  private static final Map<Direction, VoxelShape> SHAPES_BY_FACING =
+      Shapes.rotateHorizontal(createNorthShape());
 
   /** Clears the front face by more than the orb's 0.25-block radius. */
   private static final double RELEASE_FORWARD_OFFSET = 0.8;
@@ -81,6 +92,69 @@ public class ExperienceKegBlock extends BaseEntityBlock {
   public ExperienceKegBlock(BlockBehaviour.Properties settings) {
     super(settings);
     registerDefaultState(getStateDefinition().any().setValue(FACING, Direction.NORTH));
+  }
+
+  private static VoxelShape createNorthShape() {
+    // Dimensions follow models/block/experience_keg.json in model units.
+    double footHeight = 2;
+    double lidHeight = 12.5;
+    // Approximate the bevels near each step's midpoint and reuse coordinates to keep the
+    // voxel grid small when Minecraft draws the outline.
+    double[] footAndRimHalfExtents = {6.55, 5.75, 4.75, 4, 3.25};
+    VoxelShape foot = steppedPrism(0, footHeight, footAndRimHalfExtents);
+    VoxelShape body = steppedPrism(footHeight, lidHeight, 7.125, 6.55, 5.75, 4.75, 4, 3.25);
+    VoxelShape rim =
+        Shapes.join(
+            steppedPrism(lidHeight, 16, footAndRimHalfExtents),
+            steppedPrism(lidHeight, 16, 5.3125, 4.75, 4, 3.25, 2.5),
+            BooleanOp.ONLY_FIRST);
+    // This cut crosses the center of the hollow rim and opens both handles.
+    VoxelShape handles = Block.box(6.0625, 13.125, 0, 9.9375, 15.125, 16);
+    rim = Shapes.join(rim, handles, BooleanOp.ONLY_FIRST);
+
+    VoxelShape stopperPlate =
+        steppedPrism(lidHeight, 12.9375, 1.875 * Math.sqrt(2), 1.9375, 1.1875, 0.375);
+    VoxelShape stopper = Block.box(6.8125, 12.9375, 6.8125, 9.1875, 14.0625, 9.1875);
+    VoxelShape spoutBase = Block.box(6.6875, 5.25, 0.6875, 9.3125, 7.5, 0.875);
+    VoxelShape spoutTip = Block.box(7.1875, 5.5625, 0.125, 8.8125, 7.1875, 0.6875);
+    return Shapes.or(foot, body, rim, stopperPlate, stopper, spoutBase, spoutTip);
+  }
+
+  private static VoxelShape steppedPrism(double minY, double maxY, double... halfExtents) {
+    // Pair the widest-to-narrowest X extents with the same extents in reverse along Z.
+    VoxelShape shape = Shapes.empty();
+    for (int i = 0; i < halfExtents.length; i++) {
+      double halfWidth = halfExtents[i];
+      double halfDepth = halfExtents[halfExtents.length - 1 - i];
+      shape =
+          Shapes.or(
+              shape,
+              Block.box(
+                  MODEL_CENTER - halfWidth,
+                  minY,
+                  MODEL_CENTER - halfDepth,
+                  MODEL_CENTER + halfWidth,
+                  maxY,
+                  MODEL_CENTER + halfDepth));
+    }
+    return shape;
+  }
+
+  @Override
+  protected VoxelShape getShape(
+      BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
+    return SHAPES_BY_FACING.get(state.getValue(FACING));
+  }
+
+  @Override
+  protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter world, BlockPos pos) {
+    // Preserve support for blocks attached before the keg had a custom shape.
+    return Shapes.block();
+  }
+
+  @Override
+  protected boolean isPathfindable(BlockState state, PathComputationType type) {
+    return false;
   }
 
   /**

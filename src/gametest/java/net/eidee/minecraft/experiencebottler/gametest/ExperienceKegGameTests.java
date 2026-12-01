@@ -70,13 +70,19 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import org.jetbrains.annotations.Nullable;
 
 public class ExperienceKegGameTests implements CustomTestMethodInvoker {
   private static final BlockPos KEG_POS = new BlockPos(3, 1, 3);
@@ -299,6 +305,92 @@ public class ExperienceKegGameTests implements CustomTestMethodInvoker {
       }
       context.assertTrue(orb.isRemoved(), "the player should pick up every orb");
     }
+  }
+
+  @GameTest
+  public void kegOutlineAndCollisionFollowTheModelInEveryFacing(GameTestHelper context) {
+    // Coordinates use the north-facing model's 0–16 grid. Beveled edges are stepped in the shape.
+    double flatFaceTolerance = 0.01;
+    double bevelTolerance = 0.55;
+    List<KegRay> rays = List.of(
+        new KegRay("clear corner", new Vec3(2, 17, 2), new Vec3(2, 0.125, 2), null, 0),
+        new KegRay("outer body bevel", new Vec3(2.5, 8, -1), new Vec3(2.5, 8, 6),
+            new Vec3(2.5, 8, 3.423728), bevelTolerance),
+        new KegRay("inner body bevel", new Vec3(4.5, 8, -1), new Vec3(4.5, 8, 6),
+            new Vec3(4.5, 8, 1.423728), bevelTolerance),
+        new KegRay("inset foot", new Vec3(8, 1, -1), new Vec3(8, 1, 8),
+            new Vec3(8, 1, 1.45), flatFaceTolerance),
+        new KegRay("front and rear rim openings", new Vec3(8, 14.5, -1), new Vec3(8, 14.5, 17),
+            null, 0),
+        new KegRay("rim above the opening", new Vec3(8, 15.5, -1), new Vec3(8, 15.5, 8),
+            new Vec3(8, 15.5, 1.45), flatFaceTolerance),
+        new KegRay("solid side rim", new Vec3(-1, 14.5, 8), new Vec3(8, 14.5, 8),
+            new Vec3(1.45, 14.5, 8), flatFaceTolerance),
+        new KegRay("diagonal rim", new Vec3(3.375, 14.5, -1), new Vec3(3.375, 14.5, 6),
+            new Vec3(3.375, 14.5, 3.361901), bevelTolerance),
+        new KegRay("recessed lid", new Vec3(8, 17, 4), new Vec3(8, 11, 4),
+            new Vec3(8, 12.5, 4), flatFaceTolerance),
+        new KegRay("raised stopper", new Vec3(8, 17, 8), new Vec3(8, 11, 8),
+            new Vec3(8, 14.0625, 8), flatFaceTolerance),
+        new KegRay("stopper plate", new Vec3(8, 17, 6), new Vec3(8, 11, 6),
+            new Vec3(8, 12.9375, 6), flatFaceTolerance),
+        new KegRay("spout tip", new Vec3(8, 6.375, -1), new Vec3(8, 6.375, 8),
+            new Vec3(8, 6.375, 0.125), flatFaceTolerance),
+        new KegRay("spout base", new Vec3(7, 6.375, -1), new Vec3(7, 6.375, 8),
+            new Vec3(7, 6.375, 0.6875), flatFaceTolerance),
+        new KegRay("rear body at spout height", new Vec3(8, 6.375, 17), new Vec3(8, 6.375, 8),
+            new Vec3(8, 6.375, 15.125), flatFaceTolerance));
+
+    for (Direction facing : Direction.Plane.HORIZONTAL) {
+      placeKeg(context, KEG_POS, facing, 0L);
+      context.assertFalse(
+          context.getBlockState(KEG_POS).isPathfindable(PathComputationType.LAND),
+          facing + " keg should block land pathfinding");
+      BlockPos torchPos = context.absolutePos(KEG_POS).relative(facing);
+      context.assertTrue(
+          WallTorchBlock.canSurvive(context.getLevel(), torchPos, facing),
+          "a wall torch should remain attached to the keg's " + facing + " face");
+      for (ClipContext.Block mode : List.of(ClipContext.Block.OUTLINE, ClipContext.Block.COLLIDER)) {
+        for (KegRay ray : rays) {
+          assertKegRay(context, facing, mode, ray);
+        }
+      }
+    }
+    context.succeed();
+  }
+
+  private record KegRay(String part, Vec3 from, Vec3 to, @Nullable Vec3 hit, double tolerance) {}
+
+  private static void assertKegRay(
+      GameTestHelper context, Direction facing, ClipContext.Block mode, KegRay ray) {
+    BlockPos pos = context.absolutePos(KEG_POS);
+    String description = facing + " " + mode + " " + ray.part();
+    BlockHitResult result = context.getLevel().clip(new ClipContext(
+        kegModelPoint(pos, facing, ray.from()),
+        kegModelPoint(pos, facing, ray.to()),
+        mode, ClipContext.Fluid.NONE, CollisionContext.empty()));
+    Vec3 hit = ray.hit();
+    if (hit == null) {
+      context.assertValueEqual(result.getType(), HitResult.Type.MISS, description);
+      return;
+    }
+
+    context.assertValueEqual(result.getType(), HitResult.Type.BLOCK, description);
+    context.assertValueEqual(result.getBlockPos(), pos, description);
+    Vec3 expected = kegModelPoint(pos, facing, hit);
+    context.assertTrue(result.getLocation().distanceTo(expected) <= ray.tolerance() / 16.0,
+        description + " should hit near " + expected + ", hit " + result.getLocation());
+  }
+
+  private static Vec3 kegModelPoint(BlockPos pos, Direction facing, Vec3 point) {
+    Vec3 rotated = switch (facing) {
+      case NORTH -> point;
+      case EAST -> new Vec3(16 - point.z, point.y, point.x);
+      case SOUTH -> new Vec3(16 - point.x, point.y, 16 - point.z);
+      case WEST -> new Vec3(point.z, point.y, 16 - point.x);
+      default -> throw new IllegalArgumentException("Expected a horizontal facing");
+    };
+    return Vec3.atLowerCornerOf(pos).add(rotated.scale(1.0 / 16.0));
   }
 
   @GameTest
