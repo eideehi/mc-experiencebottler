@@ -69,8 +69,8 @@ import org.jetbrains.annotations.Nullable;
 public class ExperienceKegBlock extends BaseEntityBlock {
   public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 
-  /** How far in front of the block centre released orbs appear, in blocks. */
-  private static final double RELEASE_FORWARD_OFFSET = 0.7;
+  /** Clears the front face by more than the orb's 0.25-block radius. */
+  private static final double RELEASE_FORWARD_OFFSET = 0.8;
 
   /** The height above the bottom of the block at which released orbs appear, in blocks. */
   private static final double RELEASE_HEIGHT = 0.4;

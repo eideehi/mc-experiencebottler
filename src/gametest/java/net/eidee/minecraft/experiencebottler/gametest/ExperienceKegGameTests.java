@@ -81,7 +81,7 @@ public class ExperienceKegGameTests implements CustomTestMethodInvoker {
   private static final Direction KEG_FACING = Direction.SOUTH;
 
   /** Where orbs released from the keg at {@link #KEG_POS} appear. */
-  private static final Vec3 RELEASE_POINT = new Vec3(3.5, 1.4, 4.2);
+  private static final Vec3 RELEASE_POINT = new Vec3(3.5, 1.4, 4.3);
 
   private static final int BOTTLE_EXPERIENCE = 250;
   private static final int HIDDEN_SOURCE_SLOT = 2;
@@ -457,8 +457,8 @@ public class ExperienceKegGameTests implements CustomTestMethodInvoker {
     Vec3 releasePoint = context.absoluteVec(RELEASE_POINT);
     for (ExperienceOrb orb : orbs) {
       context.assertTrue(
-          orb.position().distanceTo(releasePoint) < 0.3,
-          "the orbs should appear in front of the keg's front face");
+          orb.position().distanceToSqr(releasePoint) < 1.0e-10,
+          "an unobstructed orb should spawn in front of the keg without being pushed out");
     }
     context.succeed();
   }
