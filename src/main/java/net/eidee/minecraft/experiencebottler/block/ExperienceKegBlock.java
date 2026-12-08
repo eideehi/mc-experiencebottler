@@ -98,7 +98,7 @@ public class ExperienceKegBlock extends BaseEntityBlock {
     double footHeight = 2;
     double lidHeight = 12.5;
     // Approximate the bevels near each step's midpoint and reuse coordinates to keep the
-    // voxel grid small when Minecraft draws the outline.
+    // voxel grid small for picking and collision checks.
     double[] footAndRimHalfExtents = {6.55, 5.75, 4.75, 4, 3.25};
     VoxelShape foot = steppedPrism(0, footHeight, footAndRimHalfExtents);
     VoxelShape body = steppedPrism(footHeight, lidHeight, 7.125, 6.55, 5.75, 4.75, 4, 3.25);

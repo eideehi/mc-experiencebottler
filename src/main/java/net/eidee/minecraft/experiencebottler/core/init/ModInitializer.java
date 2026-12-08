@@ -24,6 +24,7 @@
 
 package net.eidee.minecraft.experiencebottler.core.init;
 
+import net.eidee.minecraft.experiencebottler.client.render.ExperienceKegOutline;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
@@ -43,5 +44,6 @@ public class ModInitializer {
   @Environment(EnvType.CLIENT)
   public static void initClient() {
     ScreenInitializer.initClient();
+    ExperienceKegOutline.register();
   }
 }
