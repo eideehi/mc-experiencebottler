@@ -60,7 +60,6 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -103,21 +102,12 @@ public class ExperienceKegBlock extends BaseEntityBlock {
     double[] footAndRimHalfExtents = {6.55, 5.75, 4.75, 4, 3.25};
     VoxelShape foot = steppedPrism(0, footHeight, footAndRimHalfExtents);
     VoxelShape body = steppedPrism(footHeight, lidHeight, 7.125, 6.55, 5.75, 4.75, 4, 3.25);
-    VoxelShape rim =
-        Shapes.join(
-            steppedPrism(lidHeight, 16, footAndRimHalfExtents),
-            steppedPrism(lidHeight, 16, 5.3125, 4.75, 4, 3.25, 2.5),
-            BooleanOp.ONLY_FIRST);
-    // This cut crosses the center of the hollow rim and opens both handles.
-    VoxelShape handles = Block.box(6.0625, 13.125, 0, 9.9375, 15.125, 16);
-    rim = Shapes.join(rim, handles, BooleanOp.ONLY_FIRST);
-
-    VoxelShape stopperPlate =
-        steppedPrism(lidHeight, 12.9375, 1.875 * Math.sqrt(2), 1.9375, 1.1875, 0.375);
-    VoxelShape stopper = Block.box(6.8125, 12.9375, 6.8125, 9.1875, 14.0625, 9.1875);
+    // The model's rim is open, but the shape is solid so that a click aimed anywhere at the top
+    // hits the top face and places a block such as a bottler on the keg.
+    VoxelShape rim = steppedPrism(lidHeight, 16, footAndRimHalfExtents);
     VoxelShape spoutBase = Block.box(6.6875, 5.25, 0.6875, 9.3125, 7.5, 0.875);
     VoxelShape spoutTip = Block.box(7.1875, 5.5625, 0.125, 8.8125, 7.1875, 0.6875);
-    return Shapes.or(foot, body, rim, stopperPlate, stopper, spoutBase, spoutTip);
+    return Shapes.or(foot, body, rim, spoutBase, spoutTip);
   }
 
   private static VoxelShape steppedPrism(double minY, double maxY, double... halfExtents) {
@@ -148,7 +138,7 @@ public class ExperienceKegBlock extends BaseEntityBlock {
 
   @Override
   protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter world, BlockPos pos) {
-    // Preserve support for blocks attached before the keg had a custom shape.
+    // Let torches, buttons and similar blocks attach to the keg as to a full block.
     return Shapes.block();
   }
 

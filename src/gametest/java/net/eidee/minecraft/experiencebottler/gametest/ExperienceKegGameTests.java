@@ -320,20 +320,18 @@ public class ExperienceKegGameTests implements CustomTestMethodInvoker {
             new Vec3(4.5, 8, 1.423728), bevelTolerance),
         new KegRay("inset foot", new Vec3(8, 1, -1), new Vec3(8, 1, 8),
             new Vec3(8, 1, 1.45), flatFaceTolerance),
-        new KegRay("front and rear rim openings", new Vec3(8, 14.5, -1), new Vec3(8, 14.5, 17),
-            null, 0),
-        new KegRay("rim above the opening", new Vec3(8, 15.5, -1), new Vec3(8, 15.5, 8),
+        new KegRay("solid rim through its middle", new Vec3(8, 14.5, -1), new Vec3(8, 14.5, 17),
+            new Vec3(8, 14.5, 1.45), flatFaceTolerance),
+        new KegRay("rim above the model's handles", new Vec3(8, 15.5, -1), new Vec3(8, 15.5, 8),
             new Vec3(8, 15.5, 1.45), flatFaceTolerance),
         new KegRay("solid side rim", new Vec3(-1, 14.5, 8), new Vec3(8, 14.5, 8),
             new Vec3(1.45, 14.5, 8), flatFaceTolerance),
         new KegRay("diagonal rim", new Vec3(3.375, 14.5, -1), new Vec3(3.375, 14.5, 6),
             new Vec3(3.375, 14.5, 3.361901), bevelTolerance),
-        new KegRay("recessed lid", new Vec3(8, 17, 4), new Vec3(8, 11, 4),
-            new Vec3(8, 12.5, 4), flatFaceTolerance),
-        new KegRay("raised stopper", new Vec3(8, 17, 8), new Vec3(8, 11, 8),
-            new Vec3(8, 14.0625, 8), flatFaceTolerance),
-        new KegRay("stopper plate", new Vec3(8, 17, 6), new Vec3(8, 11, 6),
-            new Vec3(8, 12.9375, 6), flatFaceTolerance),
+        new KegRay("solid top off the center", new Vec3(8, 17, 4), new Vec3(8, 11, 4),
+            new Vec3(8, 16, 4), flatFaceTolerance),
+        new KegRay("solid top at the center", new Vec3(8, 17, 8), new Vec3(8, 11, 8),
+            new Vec3(8, 16, 8), flatFaceTolerance),
         new KegRay("spout tip", new Vec3(8, 6.375, -1), new Vec3(8, 6.375, 8),
             new Vec3(8, 6.375, 0.125), flatFaceTolerance),
         new KegRay("spout base", new Vec3(7, 6.375, -1), new Vec3(7, 6.375, 8),
@@ -356,6 +354,83 @@ public class ExperienceKegGameTests implements CustomTestMethodInvoker {
         }
       }
     }
+    context.succeed();
+  }
+
+  @GameTest
+  public void clicksAimedAtTheKegTopHitItsTopFace(GameTestHelper context) {
+    // Just inside 0.25: exactly 0.25 lies on a step edge of the shape, where a ray may graze a side
+    // face by rounding.
+    double[] offsets = {-0.24, 0, 0.24};
+    double eyeHeight = 1.62;
+    for (Direction facing : Direction.Plane.HORIZONTAL) {
+      placeKeg(context, KEG_POS, facing, 0L);
+      BlockPos pos = context.absolutePos(KEG_POS);
+      Vec3 center = Vec3.atBottomCenterOf(pos);
+      // Viewpoints in front of, behind and beside the keg, in the keg's own frame.
+      for (Direction side : Direction.Plane.HORIZONTAL) {
+        for (double distance : new double[] {2, 3}) {
+          Vec3 eye =
+              new Vec3(
+                  center.x + side.getStepX() * distance,
+                  pos.getY() + eyeHeight,
+                  center.z + side.getStepZ() * distance);
+          for (double dx : offsets) {
+            for (double dz : offsets) {
+              Vec3 aim = new Vec3(center.x + dx, pos.getY() + 1.0, center.z + dz);
+              Vec3 end = eye.add(aim.subtract(eye).normalize().scale(4.5));
+              String description =
+                  facing + " keg seen from the " + side + " at " + distance + " aimed at "
+                      + dx + ", " + dz;
+              BlockHitResult result =
+                  context.getLevel().clip(new ClipContext(
+                      eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE,
+                      CollisionContext.empty()));
+              context.assertValueEqual(
+                  result.getType(), HitResult.Type.BLOCK, description + " should hit a block");
+              context.assertValueEqual(
+                  result.getBlockPos(), pos, description + " should hit the keg");
+              context.assertValueEqual(
+                  result.getDirection(), Direction.UP, description + " should hit the top face");
+            }
+          }
+        }
+      }
+    }
+    context.succeed();
+  }
+
+  @GameTest
+  public void bottlerPlacedOnTopOfAKegByARealClickBottlesTheKegsExperience(
+      GameTestHelper context) {
+    ExperienceKegBlockEntity keg = placeKeg(context, KEG_POS, 500L);
+    ServerPlayer player = serverPlayer(context, GameType.SURVIVAL);
+    BlockPos pos = context.absolutePos(KEG_POS);
+    Vec3 kegTop = Vec3.atBottomCenterOf(pos).add(0, 1.0, 0);
+    // Stand about 2.5 blocks in front of the keg, which faces south.
+    player.setPos(Vec3.atBottomCenterOf(pos).add(0, 0, 2.5));
+    player.setShiftKeyDown(false);
+    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Blocks.EXPERIENCE_BOTTLER));
+
+    Vec3 eye = player.getEyePosition();
+    Vec3 end = eye.add(kegTop.subtract(eye).normalize().scale(4.5));
+    BlockHitResult hit =
+        context.getLevel().clip(new ClipContext(
+            eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+    context.assertValueEqual(hit.getBlockPos(), pos, "the click should hit the keg");
+    InteractionResult result =
+        player.gameMode.useItemOn(
+            player, context.getLevel(), player.getItemInHand(InteractionHand.MAIN_HAND),
+            InteractionHand.MAIN_HAND, hit);
+
+    context.assertTrue(result.consumesAction(), "the click should place the bottler");
+    context.assertBlockPresent(Blocks.EXPERIENCE_BOTTLER, KEG_POS.above());
+    assertStored(context, keg, 500L, "placing the bottler should not change the keg");
+
+    ExperienceBottlerScreenHandler handler = openBottlerMenu(context, KEG_POS.above(), player);
+    bottleExperience(handler, player, 120);
+    assertStored(context, keg, 380L, "bottling should take exactly the bottled experience");
+    assertPlayerExperience(context, player, 0L, "the player should keep no experience");
     context.succeed();
   }
 
