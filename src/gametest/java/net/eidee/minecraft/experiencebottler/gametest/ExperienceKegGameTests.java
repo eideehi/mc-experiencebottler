@@ -52,6 +52,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -431,6 +432,14 @@ public class ExperienceKegGameTests implements CustomTestMethodInvoker {
     bottleExperience(handler, player, 120);
     assertStored(context, keg, 380L, "bottling should take exactly the bottled experience");
     assertPlayerExperience(context, player, 0L, "the player should keep no experience");
+    context.succeed();
+  }
+
+  @GameTest
+  public void enderDragonCannotDestroyAKeg(GameTestHelper context) {
+    context.assertTrue(
+        Blocks.EXPERIENCE_KEG.defaultBlockState().is(BlockTags.DRAGON_IMMUNE),
+        "the keg should be immune to the ender dragon");
     context.succeed();
   }
 
