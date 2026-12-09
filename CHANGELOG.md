@@ -1,3 +1,10 @@
+## [26.4+build.1 [2026-12-09]](#26.4+build.1)
+* EideeHi: Migrate to Minecraft 26.4
+* EideeHi: Add the Experience Keg, a block that stores experience points and releases them as experience orbs
+* EideeHi: Let an Experience Bottler placed directly on top of or under an Experience Keg bottle the keg's experience
+* EideeHi: Fix taking bottled experience from the Experience Bottler with a hotbar number key or the offhand swap key not removing the player's experience
+* EideeHi: Stop the Experience Bottler from erasing experience above 2,147,483,647 total XP; it no longer draws from players above that amount
+
 ## [26.3+build.1 [2026-09-18]](#26.3+build.1)
 * EideeHi: Migrate to Minecraft 26.3
 * EideeHi: Improve performance of the Experience Bottler screen (experience syncing, result updates, and input rendering)
