@@ -14,6 +14,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Refuse to publish a SNAPSHOT version
+        shell: bash
+        run: |
+          version="$(sed -n -E 's/^[[:space:]]*mod_version[[:space:]]*[=:][[:space:]]*(.*)$/\1/p' gradle.properties | tail -n 1 || true)"
+          version="${version%"${version##*[![:space:]]}"}"
+          if [ -z "$version" ]; then
+            echo "::error::mod_version is missing from gradle.properties"
+            exit 1
+          fi
+          case "$version" in
+            *SNAPSHOT*)
+              echo "::error::Refusing to publish SNAPSHOT version $version; remove -SNAPSHOT from mod_version in the release commit"
+              exit 1
+              ;;
+          esac
+          echo "Publishing version $version"
+
       - name: Validate Gradle Wrapper
         uses: gradle/actions/wrapper-validation@v4
 
