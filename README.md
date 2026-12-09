@@ -1,6 +1,6 @@
 # Experience Bottler - Minecraft Mod for Fabric
 
-Add a block that can be used to bottle any quantity of experience points. The bottled experience points can be drunk like a potion, giving the experience points to user.
+Add a block that can be used to bottle any quantity of experience points. The bottled experience points can be drunk like a potion, giving the experience points to user. This mod also adds the Experience Keg, a block that stores experience points and releases them as experience orbs.
 
 ## How to install
 
@@ -28,7 +28,7 @@ Released orbs are ordinary experience orbs: Mending repairs items with them, any
 
 Breaking a keg keeps its stored experience in the dropped item, and placing that item restores it.
 
-Recipe: a vanilla barrel surrounded by 8 iron ingots.
+Recipe: a vanilla barrel surrounded by 8 iron ingots. See [Recipes](#recipes).
 
 ## About rare case bugs
 
@@ -39,6 +39,10 @@ The player experience calculation supports up to 2,147,483,647 XP. Above that to
 ### Experience Bottler
 
 ![Recipe - Experience Bottler](docs/images/readme/recipe-experience-bottler.png)
+
+### Experience Keg
+
+![Recipe - Experience Keg](docs/images/readme/recipe-experience-keg.png)
 
 ## Languages
 
