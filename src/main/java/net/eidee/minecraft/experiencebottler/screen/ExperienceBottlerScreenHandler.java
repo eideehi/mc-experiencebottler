@@ -50,7 +50,7 @@ public class ExperienceBottlerScreenHandler extends AbstractContainerMenu {
 
   private final class ResultSlot extends Slot {
     private ResultSlot() {
-      super(result, 0, 20, 85);
+      super(result, 0, 20, 85, Slot.Section.RESULT);
     }
 
     @Override
@@ -93,7 +93,7 @@ public class ExperienceBottlerScreenHandler extends AbstractContainerMenu {
     result = new ResultContainer();
 
     addSlot(
-        new Slot(input, 0, 20, 44) {
+        new Slot(input, 0, 20, 44, Slot.Section.INPUT) {
           @Override
           public boolean mayPlace(ItemStack stack) {
             return stack.getItem() == net.minecraft.world.item.Items.GLASS_BOTTLE;
@@ -112,12 +112,18 @@ public class ExperienceBottlerScreenHandler extends AbstractContainerMenu {
 
     for (int i = 0; i < 3; ++i) {
       for (int j = 0; j < 9; ++j) {
-        addSlot(new Slot(inventory, 9 + j + (i * 9), 20 + (j * 18), 128 + (i * 18)));
+        addSlot(
+            new Slot(
+                inventory,
+                9 + j + (i * 9),
+                20 + (j * 18),
+                128 + (i * 18),
+                Slot.Section.INVENTORY));
       }
     }
 
     for (int i = 0; i < 9; ++i) {
-      addSlot(new Slot(inventory, i, 20 + (i * 18), 186));
+      addSlot(new Slot(inventory, i, 20 + (i * 18), 186, Slot.Section.HOTBAR));
     }
   }
 

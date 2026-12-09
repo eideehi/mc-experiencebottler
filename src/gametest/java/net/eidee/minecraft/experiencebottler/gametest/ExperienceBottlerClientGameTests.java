@@ -61,6 +61,7 @@ public class ExperienceBottlerClientGameTests implements FabricClientGameTest {
       server.runCommand("setblock 0 64 2 experiencebottler:experience_bottler[facing=south]");
 
       bottleAndDrinkPlayerExperience(context, server, connection);
+      typeIntoArrowKeyFocusedField(context, server, connection);
       bottleKegExperience(context, server, connection);
     }
   }
@@ -130,6 +131,49 @@ public class ExperienceBottlerClientGameTests implements FabricClientGameTest {
                 && client.player.getInventory().countItem(Items.GLASS_BOTTLE) == 1
                 && ExperienceUtil.getTotalExperience(client.player) == PLAYER_XP,
         "the restored XP and one empty bottle to sync after drinking");
+  }
+
+  private static void typeIntoArrowKeyFocusedField(
+      ClientGameTestContext context, TestServerContext server, TestServerConnection connection) {
+    openWithGlassBottle(context, server, connection, PLAYER_XP);
+
+    // Start from the clicked bottling field, step right to its unit toggle, then come back with
+    // the left arrow so that the field gains focus through arrow-key navigation.
+    clickWidget(context, screen -> field(screen, BOTTLING_FIELD));
+    waitForClient(
+        context,
+        client -> isFocused(client, screen -> field(screen, BOTTLING_FIELD)),
+        "the clicked bottling field to take focus");
+    context.getInput().pressKey(InputConstants.KEY_RIGHT);
+    waitForClient(
+        context,
+        client -> isFocused(client, screen -> toggleForField(screen, BOTTLING_FIELD)),
+        "the right arrow key to move focus to the bottling unit toggle");
+    context.getInput().pressKey(InputConstants.KEY_LEFT);
+    waitForClient(
+        context,
+        client -> isFocused(client, screen -> field(screen, BOTTLING_FIELD)),
+        "the left arrow key to move focus back to the bottling field");
+    context.runOnClient(
+        client -> {
+          var input = field((ExperienceBottlerScreen) client.gui.screen(), BOTTLING_FIELD);
+          if (!input.capturesInput()) {
+            throw new AssertionError(
+                "The bottling field focused by the arrow keys should capture text input");
+          }
+        });
+
+    context.getInput().typeChars("41");
+    context.getInput().pressKey(InputConstants.KEY_RETURN);
+    waitForServerPreview(server, connection, 41);
+    waitForClient(
+        context,
+        client ->
+            fieldShows(client, BOTTLING_FIELD, 41)
+                && !field((ExperienceBottlerScreen) client.gui.screen(), BOTTLING_FIELD)
+                    .isFocused(),
+        "the bottling field to keep 41 after Enter confirms it");
+    closeBottler(context, server, connection);
   }
 
   private static void bottleKegExperience(
@@ -277,6 +321,15 @@ public class ExperienceBottlerClientGameTests implements FabricClientGameTest {
   private static boolean fieldShows(Minecraft client, int row, long value) {
     return client.gui.screen() instanceof ExperienceBottlerScreen screen
         && field(screen, row).getValue().equals(Long.toString(value));
+  }
+
+  private static boolean isFocused(
+      Minecraft client, Function<ExperienceBottlerScreen, AbstractWidget> findWidget) {
+    if (!(client.gui.screen() instanceof ExperienceBottlerScreen screen)) {
+      return false;
+    }
+    var widget = findWidget.apply(screen);
+    return screen.getFocused() == widget && widget.isFocused();
   }
 
   private static ExperienceTypeToggleButton toggleForField(ExperienceBottlerScreen screen, int row) {

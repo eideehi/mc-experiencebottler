@@ -109,7 +109,7 @@ public class ExperienceTypeToggleButton extends Button {
   }
 
   @Override
-  protected void extractContents(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float delta) {
+  protected void extractContents(GuiGraphicsExtractor extractor) {
     extractDefaultSprite(extractor);
 
     var font = Minecraft.getInstance().font;

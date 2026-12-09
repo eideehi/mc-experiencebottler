@@ -24,7 +24,6 @@
 
 package net.eidee.minecraft.experiencebottler.util;
 
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 
 /** Utility class for experience. */
@@ -111,13 +110,13 @@ public class ExperienceUtil {
    * @param progress Progress to the next level
    */
   public static long getTotalExperienceToReachLevel(long level, float progress) {
-    long clampedLevel = Mth.clamp(level, 0L, MAX_SAFE_LEVEL);
+    long clampedLevel = Math.clamp(level, 0L, MAX_SAFE_LEVEL);
     return Math.min(
         MAX_EXPERIENCE, totalExperienceAtLevel(clampedLevel) + pointsInLevel(clampedLevel, progress));
   }
 
   private static long pointsInLevel(long level, float progress) {
-    return Math.round(getNextLevelExperience(level) * Mth.clamp(progress, 0f, 1f));
+    return Math.round(getNextLevelExperience(level) * Math.clamp(progress, 0f, 1f));
   }
 
   /** Whether a debit can use the player's int total without first discarding experience. */
@@ -229,7 +228,7 @@ public class ExperienceUtil {
       player.experienceProgress = 0;
     }
 
-    player.totalExperience = (int) Mth.clamp(newExperience, 0L, Integer.MAX_VALUE);
+    player.totalExperience = (int) Math.clamp(newExperience, 0L, Integer.MAX_VALUE);
     if (player.totalExperience == prevTotalExperience) {
       // If totalExperience is not changed, synchronization packets will not be sent to the client,
       // so change it here.

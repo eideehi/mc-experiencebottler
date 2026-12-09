@@ -28,7 +28,7 @@ import net.eidee.minecraft.experiencebottler.core.constants.Identifiers;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -44,7 +44,7 @@ public class Blocks {
                 .mapColor(MapColor.METAL)
                 .requiresCorrectToolForDrops()
                 .strength(4.0F, 5.0F)
-                .sound(SoundType.METAL)
+                .sound(BlockSoundSets.METAL)
                 .noOcclusion()
                 .setId(ResourceKey.create(Registries.BLOCK, Identifiers.EXPERIENCE_BOTTLER)));
     EXPERIENCE_KEG =
@@ -52,7 +52,7 @@ public class Blocks {
             BlockBehaviour.Properties.of()
                 .mapColor(MapColor.METAL)
                 .strength(4.0F, 5.0F)
-                .sound(SoundType.METAL)
+                .sound(BlockSoundSets.METAL)
                 .noOcclusion()
                 .setId(ResourceKey.create(Registries.BLOCK, Identifiers.EXPERIENCE_KEG)));
   }

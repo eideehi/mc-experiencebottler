@@ -231,8 +231,7 @@ public class ExperienceInput extends EditBox {
   }
 
   @Override
-  public void extractWidgetRenderState(
-      net.minecraft.client.gui.GuiGraphicsExtractor extractor, int mouseX, int mouseY, float delta) {
+  public void extractWidgetRenderState(net.minecraft.client.gui.GuiGraphicsExtractor extractor) {
     if (!visible) {
       return;
     }
@@ -242,7 +241,7 @@ public class ExperienceInput extends EditBox {
     int top = getY();
     int bottom = top + getHeight();
 
-    if (!isFocused() && isMouseOver(mouseX, mouseY)) {
+    if (!isFocused() && isMouseOver(extractor.mouseX(), extractor.mouseY())) {
       extractor.fill(left + 1, top + 1, right - 1, bottom - 1, 0x40FFFFFF);
     }
 
@@ -343,9 +342,12 @@ public class ExperienceInput extends EditBox {
   public void setFocused(boolean focused) {
     boolean wasFocused = isFocused();
     // EditBox#setFocused calls Minecraft#onTextInputFocusChange for editable boxes, which keeps
-    // SDL text input (and therefore charTyped) in sync with this widget's focus.
+    // SDL text input (and therefore charTyped) in sync with this widget's edit mode.
     super.setFocused(focused);
     if (focused && !wasFocused) {
+      // EditBox leaves a box focused by arrow-key navigation outside edit mode, which keeps SDL
+      // text input off. This field takes digits whenever it is focused, so always enter edit mode.
+      setCanChangeValue(true);
       changeInputValue(0);
       moveCursorToEnd(false);
     } else if (!focused && wasFocused) {

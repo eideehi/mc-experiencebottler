@@ -10,8 +10,8 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -46,7 +46,7 @@ public final class ExperienceKegOutline {
     LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register(ExperienceKegOutline::draw);
   }
 
-  private static boolean draw(LevelRenderContext context, BlockOutlineRenderState outline) {
+  private static boolean draw(LevelSubmitContext context, BlockOutlineRenderState outline) {
     Direction facing = outline == null ? null : outline.getData(FACING);
     if (facing == null || SharedConstants.DEBUG_SHAPES) {
       return true;
@@ -66,7 +66,7 @@ public final class ExperienceKegOutline {
     float width = context.gameRenderer().gameRenderState().windowRenderState.appropriateLineWidth;
     if (outline.highContrast()) {
       // Vanilla draws the high-contrast line over a wider black border.
-      submit(collector, poses, RenderTypes.secondaryBlockOutline(), 0xFF000000, 7);
+      submit(collector, poses, RenderTypes.lines(), 0xFF000000, 7);
       submit(collector, poses, RenderTypes.linesDepthBias(), 0xFF57FFE1, width);
     } else {
       RenderType lines =

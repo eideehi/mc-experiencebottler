@@ -35,7 +35,7 @@ import net.minecraft.world.item.ItemStack;
 @MethodsReturnNonnullByDefault
 public class HiddenSlot extends Slot {
   public HiddenSlot(Container inventory, int index) {
-    super(inventory, index, -32, -32);
+    super(inventory, index, -32, -32, Slot.Section.CONTAINER);
   }
 
   @Override

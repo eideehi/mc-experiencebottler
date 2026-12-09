@@ -38,10 +38,10 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -207,10 +207,10 @@ public class ExperienceBottlerScreen extends AbstractContainerScreen<ExperienceB
   }
 
   @Override
-  public void extractBackground(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float delta) {
-    super.extractBackground(extractor, mouseX, mouseY, delta);
+  public void extractBackground(GuiGraphicsExtractor extractor) {
+    super.extractBackground(extractor);
     extractor.blit(
-        RenderPipelines.GUI_TEXTURED,
+        GuiPipeline.TEXTURED,
         BACKGROUND,
         leftPos,
         topPos,
@@ -223,8 +223,8 @@ public class ExperienceBottlerScreen extends AbstractContainerScreen<ExperienceB
   }
 
   @Override
-  protected void extractLabels(GuiGraphicsExtractor extractor, int mouseX, int mouseY) {
-    super.extractLabels(extractor, mouseX, mouseY);
+  protected void extractLabels(GuiGraphicsExtractor extractor) {
+    super.extractLabels(extractor);
 
     int labelX = 68;
     int labelY = 20;
