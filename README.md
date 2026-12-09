@@ -46,8 +46,8 @@ The player experience calculation supports up to 2,147,483,647 XP. Above that to
 | --- | --- | --- |
 | en_us | Translation Tools | 100% |
 | ja_jp | EideeHi | 100% |
-| fr_fr | ɪѕнɪ_ѕαʍα | 100% |
-| es_es | Bruno Collazo | 100% |
+| fr_fr | ɪѕнɪ_ѕαʍα, Translation Tools | 100% |
+| es_es | Bruno Collazo, Translation Tools | 100% |
 
 ## Development tests
 

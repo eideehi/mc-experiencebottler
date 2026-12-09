@@ -1,5 +1,6 @@
 {
   "block.experiencebottler.experience_bottler": "Envasador de Experiencia",
+  "block.experiencebottler.experience_keg": "Barril de Experiencia",
   "item.experiencebottler.bottled_experience": "Experiencia Embotellada",
   "item.experiencebottler.bottled_experience.tooltip.0": "Puntos de Experiencia: %s",
   "item.experiencebottler.bottled_experience.tooltip.1": "Cuando se usa, el nivel será %d",
@@ -18,5 +19,11 @@
   "narration.experiencebottler.experience_type_toggle_button.usage.hovered": "Haz clic izquierdo para alternar",
   "narration.experiencebottler.experience_type_toggle_button.info.current_type": "Ahora se muestra como %s",
   "narration.experiencebottler.experience_input_field": "Campo de Texto: Introduce la experiencia a embotellar",
-  "narration.experiencebottler.experience_input_field.info.value": "Los valores actuales son %d %s"
+  "narration.experiencebottler.experience_input_field.info.value": "Los valores actuales son %d %s",
+  "item.experiencebottler.experience_keg.tooltip": "Experiencia Almacenada: %s",
+  "message.experiencebottler.experience_keg.stored": "Has almacenado %s XP en el barril (total: %s XP)",
+  "message.experiencebottler.experience_keg.poured": "Has vertido %s XP en el barril (total: %s XP)",
+  "message.experiencebottler.experience_keg.released": "Has liberado %s XP del barril (total: %s XP)",
+  "message.experiencebottler.experience_keg.amount": "Barril: %s XP",
+  "message.experiencebottler.experience_keg.full": "El barril está lleno (%s XP)"
 }

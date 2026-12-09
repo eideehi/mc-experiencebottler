@@ -1,5 +1,6 @@
 {
   "block.experiencebottler.experience_bottler": "Embouteilleur d'Expérience",
+  "block.experiencebottler.experience_keg": "Fût d'Expérience",
   "item.experiencebottler.bottled_experience": "Expérience en bouteille",
   "item.experiencebottler.bottled_experience.tooltip.0": "Points d'Expérience : %s",
   "item.experiencebottler.bottled_experience.tooltip.1": "Après utilisation, vous serez niveau %d",
@@ -18,5 +19,11 @@
   "narration.experiencebottler.experience_type_toggle_button.usage.hovered": "Clic gauche pour basculer",
   "narration.experiencebottler.experience_type_toggle_button.info.current_type": "Maintenant affiché en %s",
   "narration.experiencebottler.experience_input_field": "Saisie de texte : Entrez l'expérience à embouteiller",
-  "narration.experiencebottler.experience_input_field.info.value": "Les valeurs actuelles sont %d %s"
+  "narration.experiencebottler.experience_input_field.info.value": "Les valeurs actuelles sont %d %s",
+  "item.experiencebottler.experience_keg.tooltip": "Expérience stockée : %s",
+  "message.experiencebottler.experience_keg.stored": "Vous avez stocké %s XP dans le fût (total : %s XP)",
+  "message.experiencebottler.experience_keg.poured": "Vous avez versé %s XP dans le fût (total : %s XP)",
+  "message.experiencebottler.experience_keg.released": "Vous avez libéré %s XP du fût (total : %s XP)",
+  "message.experiencebottler.experience_keg.amount": "Fût : %s XP",
+  "message.experiencebottler.experience_keg.full": "Le fût est plein (%s XP)"
 }
