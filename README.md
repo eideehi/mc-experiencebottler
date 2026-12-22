@@ -2,9 +2,9 @@
 
 Save your experience points (XP) before a risky trip or an enchantment. Use the [Experience Bottler](#experience-bottler) to put an exact amount of XP into a glass bottle and drink it later. The [Experience Keg](#experience-keg) stores XP in bulk and releases orbs you can use for Mending.
 
-A working demo has been uploaded to [YouTube](https://youtu.be/ZtUIFA9R_CE).
+Watch the [Experience Bottler demo on YouTube](https://youtu.be/ZzoxheKCyHI) to see how to store XP before mining, fill bottles from an Experience Keg, and save XP when enchanting. English and Japanese captions are available.
 
-[![YouTube thumbnail](docs/images/readme/demo-thumbnail.png)](https://youtu.be/ZtUIFA9R_CE)
+[![Watch the demo on YouTube — an Experience Bottler on top of an Experience Keg](docs/images/readme/demo-thumbnail.png)](https://youtu.be/ZzoxheKCyHI)
 
 ## How to install
 
