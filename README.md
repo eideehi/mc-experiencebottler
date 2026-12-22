@@ -1,48 +1,72 @@
 # Experience Bottler - Minecraft Mod for Fabric
 
-Add a block that can be used to bottle any quantity of experience points. The bottled experience points can be drunk like a potion, giving the experience points to user. This mod also adds the Experience Keg, a block that stores experience points and releases them as experience orbs.
-
-## How to install
-
-As with other mods, there is nothing special to do, just place the mod files in the mods folder of the environment where Fabric is installed. Also, don't forget about the Fabric API.
-
-## How to use
-
-Experience values can be bottled in any quantity from 1 to 2147483647 into an empty bottle by using the GUI. Up to 64 bottled experience values can be stacked. However, this requires that the quantity of bottled experience must be the same.
+Save your experience points (XP) before a risky trip or an enchantment. Use the [Experience Bottler](#experience-bottler) to put an exact amount of XP into a glass bottle and drink it later. The [Experience Keg](#experience-keg) stores XP in bulk and releases orbs you can use for Mending.
 
 A working demo has been uploaded to [YouTube](https://youtu.be/ZtUIFA9R_CE).
 
 [![YouTube thumbnail](docs/images/readme/demo-thumbnail.png)](https://youtu.be/ZtUIFA9R_CE)
 
-## Experience Keg
+## How to install
 
-The Experience Keg stores experience points. It has no GUI and is used by right-clicking it:
+1. Install [Fabric Loader](https://fabricmc.net/) for your Minecraft version.
+2. Download Experience Bottler from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/experience-bottler) or [Modrinth](https://modrinth.com/mod/Uq7u1hDy) and get [Fabric API](https://modrinth.com/mod/P7dR8mSH) for the same Minecraft version.
+3. Put both JARs in the `mods` folder. For multiplayer, install them on the server and on each player's client.
 
-- **Right-click with an empty main hand** to store your experience. Each click stores the experience above the start of your current level. At the start of a level, it stores one whole level. If your level and progress represent more than 2,147,483,647 XP, the keg skips the deposit to preserve your experience.
-- **Right-click while holding bottled experience in your main hand** to pour one bottle into the keg. You get an empty glass bottle back.
-- **Sneak and right-click** to release experience as experience orbs in front of the keg. Each click releases the experience you need to reach your next level, or everything that is left in the keg. This works whatever you hold, so you can hold a tool that should be repaired.
-
-Right-clicking with any other item uses that item as usual, so you can place an Experience Bottler on top of the keg. A bottler placed directly on top of or directly under a keg bottles the keg's experience instead of yours. With a keg on both sides, the one below is used.
-
-Released orbs are ordinary experience orbs: Mending repairs items with them, any player can pick them up, and they disappear if nobody picks them up in time.
-
-Breaking a keg keeps its stored experience in the dropped item, and placing that item restores it.
-
-Recipe: a vanilla barrel surrounded by 8 iron ingots. See [Recipes](#recipes).
-
-## About rare case bugs
-
-The player experience calculation supports up to 2,147,483,647 XP. Above that total, the keg and a survival bottler skip withdrawals from the player. A connected bottler can still draw from its keg. Drinking bottled experience at unusually high levels can exceed the supported range.
+For Minecraft **26.4.x**, this build requires Fabric Loader **0.20.1** or later and Fabric API **0.169.2+26.4** or later.
 
 ## Recipes
 
+Place a **glass bottle** for the bottler or a **barrel** for the keg in the center of a crafting table. Fill the other eight slots with iron ingots.
+
+| Experience Bottler | Experience Keg |
+| --- | --- |
+| ![Glass bottle surrounded by 8 iron ingots](docs/images/readme/recipe-experience-bottler.png) | ![Barrel surrounded by 8 iron ingots](docs/images/readme/recipe-experience-keg.png) |
+
+## How to use
+
 ### Experience Bottler
 
-![Recipe - Experience Bottler](docs/images/readme/recipe-experience-bottler.png)
+1. Right-click the bottler. The top row shows the available XP and its source (you or a keg).
+2. Put an empty glass bottle in the upper slot on the left.
+3. Enter the amount to bottle in **Bottling Experience**, or enter how much to leave behind in **After Experience**. The other field updates automatically.
+4. Take the **Bottled Experience** from the lower slot. In Survival, this uses one glass bottle and deducts the XP shown in **Bottling Experience**.
+
+Click **XP** beside a field to switch it to **Lv**. Each field has its own toggle.
+
+- To bottle enough XP to go from level 0 to level 2, set **Bottling Experience** to `2` in **Lv** mode. This stores 16 XP regardless of your current level.
+- To keep level 30 for enchanting, set **After Experience** to `30` in **Lv** mode. This bottles only the surplus.
+
+Hover over a filled bottle to see its XP and the level you'd reach by drinking it. Hold the use button to drink it and gain the XP directly. Bottles with the same XP amount stack up to 64.
+
+In Survival, use a stone pickaxe or better to recover the bottler.
+
+#### Bottling from a keg
+
+Place the bottler directly above or below a keg. To place it on top, right-click the keg with the bottler **without sneaking**.
+
+When you open the bottler, it uses the keg directly below it, even if that keg is empty. If there's no keg below, it checks directly above. It uses your own XP only when neither position has a keg.
 
 ### Experience Keg
 
-![Recipe - Experience Keg](docs/images/readme/recipe-experience-keg.png)
+**Kegs are shared.** Any player can store XP, release it, or bottle it with a connected bottler. The keg has no menu. Each action shows the remaining XP above your hotbar.
+
+| Action | Result |
+| --- | --- |
+| Right-click with an empty main hand | Store your progress toward the next level. If your XP bar is empty and you're above level 0, store one full level. |
+| Right-click with Bottled Experience in your main hand | Pour one bottle into the keg. In Survival, you get the glass bottle back. |
+| Sneak and right-click with any item or an empty hand | Release XP orbs in front of the keg, up to the amount you need for the next level. If the keg holds less, it releases everything. |
+
+Right-clicking with any other item uses it as usual unless you're sneaking.
+
+For **Mending**, hold the damaged item while releasing orbs. Drinking a bottle bypasses Mending. Wait for the orbs to reach you before clicking again. Other players can pick them up, and uncollected orbs eventually disappear.
+
+Breaking a keg keeps its XP in the dropped item. Hover over the item to check the stored amount, then place it to restore the XP.
+
+### XP limits
+
+- **Bottles** hold 1 to 2,147,483,647 XP each. The result slot stays empty if the source has too little XP.
+- **Player XP** calculations support up to 2,147,483,647 XP. Avoid drinking a bottle that would put you over this limit. Above it, the keg refuses deposits from your XP bar and the bottler can't draw from you in Survival.
+- **Kegs** can hold more than 2,147,483,647 XP. You can still bottle XP from a keg when you're over the player limit. At level 21,863 or higher, you can't release orbs from a keg.
 
 ## Languages
 
