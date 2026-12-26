@@ -25,7 +25,7 @@ dependencies {
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
     // https://mvnrepository.com/artifact/com.google.code.findbugs/jsr305
-    implementation group: 'com.google.code.findbugs', name: 'jsr305', version: '3.0.2'
+    implementation 'com.google.code.findbugs:jsr305:3.0.2'
 
     testImplementation(platform("org.junit:junit-bom:5.11.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
@@ -33,19 +33,18 @@ dependencies {
 }
 
 processResources {
-    inputs.property "version", project.version
-    inputs.property "minecraft_version", project.minecraft_version
-    inputs.property "minecraft_dependency_version", project.minecraft_dependency_version
-    inputs.property "loader_version", project.loader_version
-    inputs.property "fabric_api_version", project.fabric_api_version
-    filteringCharset "UTF-8"
+    def modProperties = [
+            version: project.version,
+            minecraft_version: project.minecraft_version,
+            minecraft_dependency_version: project.minecraft_dependency_version,
+            loader_version: project.loader_version,
+            fabric_api_version: project.fabric_api_version
+    ]
+    inputs.properties(modProperties)
+    filteringCharset = "UTF-8"
 
     filesMatching("fabric.mod.json") {
-        expand "version": project.version,
-                "minecraft_version": project.minecraft_version,
-                "minecraft_dependency_version": project.minecraft_dependency_version,
-                "loader_version": project.loader_version,
-                "fabric_api_version": project.fabric_api_version
+        expand(modProperties)
     }
 }
 
@@ -99,8 +98,9 @@ java {
 }
 
 jar {
+    def licenseName = "LICENSE_${project.archives_base_name}"
     from("LICENSE") {
-        rename { "${it}_${project.archives_base_name}" }
+        rename { licenseName }
     }
 }
 
