@@ -79,12 +79,6 @@ Breaking a keg keeps its XP in the dropped item. Hover over the item to check th
 | fr_fr | ɪѕнɪ_ѕαʍα, Translation Tools | 100% |
 | es_es | Bruno Collazo, Translation Tools | 100% |
 
-## Development tests
-
-Use JDK 25. Run `./gradlew build` to build the mod and run unit tests and server GameTests.
-
-Run `./gradlew runClientGameTest` from a graphical session to run client GameTests locally. On Linux with Mesa, you can run them without a visible window using `SDL_VIDEO_DRIVER=offscreen ALSOFT_DRIVERS=null ./gradlew runClientGameTest`. The tagged release workflow runs the client tests before publishing.
-
 ## Contacts
 
 [Open an issue](https://github.com/eideehi/mc-experiencebottler/issues) for bug reports, feature requests, and other feedback.
