@@ -106,7 +106,6 @@ public abstract class ExperienceSource implements Container {
       @Override
       public void removeExperience(int experience) {
         ExperienceUtil.addExperience(player, -experience);
-        setChanged();
       }
 
       @Override
@@ -144,7 +143,6 @@ public abstract class ExperienceSource implements Container {
       @Override
       public void removeExperience(int experience) {
         keg.removeExperience(experience);
-        setChanged();
       }
 
       @Override

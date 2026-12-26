@@ -1205,6 +1205,29 @@ public class ExperienceKegGameTests implements CustomTestMethodInvoker {
   }
 
   @GameTest
+  public void remainingBalanceRejectsStaleKegPreview(GameTestHelper context) {
+    var keg = placeKeg(context, KEG_POS, 500L);
+    context.setBlock(KEG_POS.above(), Blocks.EXPERIENCE_BOTTLER);
+    Player player = survivalPlayer(context);
+    var menu = openBottlerMenu(context, KEG_POS.above(), player);
+    prepareBottling(menu, 100);
+    menu.setBottlingExperience(100, 400L);
+
+    // The old bottle still fits, but taking it would now leave only 350 XP.
+    keg.removeExperience(50);
+    var result = menu.getSlot(RESULT_SLOT);
+    context.assertTrue(result.safeTake(1, 1, player).isEmpty(), "stale result should be refused");
+    assertStored(context, keg, 450L, "stale result should not charge the keg");
+    menu.setBottlingExperience(50, 400L);
+    context.assertValueEqual(
+        BottledExperienceComponent.getExperienceValue(result.safeTake(1, 1, player)),
+        50,
+        "updated result should use the new surplus");
+    assertStored(context, keg, 400L, "the requested balance should remain");
+    context.succeed();
+  }
+
+  @GameTest
   public void creativeBottlingFromAKegDoesNotDeduct(GameTestHelper context) {
     ExperienceKegBlockEntity keg = placeKeg(context, KEG_POS, 500L);
     context.setBlock(KEG_POS.above(), Blocks.EXPERIENCE_BOTTLER);
@@ -1500,6 +1523,17 @@ public class ExperienceKegGameTests implements CustomTestMethodInvoker {
     return args.length == 1
         && args[0] instanceof Component amount
         && amount.getString().equals(expectedAmount);
+  }
+
+  @GameTest
+  public void debitingAfterALevelChangeKeepsTheExactTotal(GameTestHelper context) {
+    Player player = serverPlayer(context, GameType.SURVIVAL);
+    // Vanilla level changes do not update totalExperience.
+    player.giveExperienceLevels(1);
+    ExperienceUtil.addExperience(player, -7);
+    context.assertValueEqual(player.totalExperience, 0, "empty XP total after a level debit");
+    context.assertValueEqual(player.experienceLevel, 0, "level after a level debit");
+    context.succeed();
   }
 
   @Override

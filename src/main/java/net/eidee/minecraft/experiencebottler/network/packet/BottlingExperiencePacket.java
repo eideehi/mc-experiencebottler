@@ -32,35 +32,37 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/**
- * This class handles the packets that reflect the experience values entered by the user in the
- * client to the server.
- */
-public record BottlingExperiencePacket(int experience) implements CustomPacketPayload {
-  public static final CustomPacketPayload.Type<BottlingExperiencePacket> ID;
-  public static final StreamCodec<ByteBuf, BottlingExperiencePacket> CODEC;
+/** A fixed bottle amount, optionally tied to the balance the player wants to leave behind. */
+public record BottlingExperiencePacket(int experience, long remaining)
+    implements CustomPacketPayload {
+  // Keep the original single-amount channel for fixed-size batches and older peers.
+  public static final Type<BottlingExperiencePacket> ID =
+      new Type<>(ExperienceBottlerMod.identifier("bottling_experience"));
+  public static final StreamCodec<ByteBuf, BottlingExperiencePacket> CODEC =
+      ByteBufCodecs.VAR_INT.map(BottlingExperiencePacket::new, BottlingExperiencePacket::experience);
 
-  static {
-    ID = new CustomPacketPayload.Type<>(ExperienceBottlerMod.identifier("bottling_experience"));
-    CODEC = ByteBufCodecs.VAR_INT.map(BottlingExperiencePacket::new, BottlingExperiencePacket::experience);
+  public static final Type<BottlingExperiencePacket> WITH_REMAINDER =
+      new Type<>(ExperienceBottlerMod.identifier("bottling_with_remainder"));
+  public static final StreamCodec<ByteBuf, BottlingExperiencePacket> REMAINDER_CODEC =
+      StreamCodec.composite(
+          ByteBufCodecs.VAR_INT, BottlingExperiencePacket::experience,
+          ByteBufCodecs.VAR_LONG, BottlingExperiencePacket::remaining,
+          BottlingExperiencePacket::new);
+
+  public BottlingExperiencePacket(int experience) {
+    this(experience, -1L);
   }
 
-  /**
-   * Reflect the experience value sent by the client.
-   *
-   * @param payload The experience value sent by the client.
-   * @param context The context of the packet.
-   */
   public static void receive(
       BottlingExperiencePacket payload, ServerPlayNetworking.Context context) {
     if (context.player().containerMenu
         instanceof ExperienceBottlerScreenHandler screenHandler) {
-      screenHandler.setBottlingExperience(payload.experience());
+      screenHandler.setBottlingExperience(payload.experience(), payload.remaining());
     }
   }
 
   @Override
   public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
-    return ID;
+    return remaining < 0 ? ID : WITH_REMAINDER;
   }
 }

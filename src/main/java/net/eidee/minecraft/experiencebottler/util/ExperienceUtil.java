@@ -24,6 +24,7 @@
 
 package net.eidee.minecraft.experiencebottler.util;
 
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
 /** Utility class for experience. */
@@ -180,59 +181,31 @@ public class ExperienceUtil {
     return getTotalExperienceToReachLevel(player.experienceLevel, player.experienceProgress);
   }
 
-  /** Gives the player experience. A negative integer removes experience from the player. */
+  /** Applies a signed XP change only if both balances fit the supported player range. */
   public static void addExperience(Player player, int experience) {
     if (experience == 0) {
       return;
     }
 
-    final int prevTotalExperience = player.totalExperience;
-    final long currentExperience = getTotalExperience(player);
-    final long newExperience = currentExperience + experience;
-
-    player.experienceLevel = 0;
-    player.experienceProgress = 0;
-    player.totalExperience = 0;
-
-    long total = currentExperience;
-    long limit = Math.abs((long) Integer.MIN_VALUE - player.getScore());
-    int score;
-    do {
-      score = (int) Math.min(Math.min(total, Integer.MAX_VALUE), limit);
-      player.increaseScore(-score);
-      limit -= score;
-      total -= score;
-    } while (total > 0 && limit > 0);
-
-    total = newExperience;
-    limit = (long) Integer.MAX_VALUE - player.getScore();
-    do {
-      score = (int) Math.min(Math.min(total, limit), Integer.MAX_VALUE);
-      player.increaseScore(score);
-      limit -= score;
-      total -= score;
-    } while (total > 0 && limit > 0);
-
-    int level = getLevelFromTotalExperience(newExperience);
-    if (experience > 0 && level > 5) {
-      player.giveExperienceLevels(5);
-      level -= 5;
+    long total = getTotalExperience(player) + experience;
+    if (total < 0
+        || total > MAX_EXPERIENCE
+        || !canDebitPlayerExperience(player.experienceLevel, player.experienceProgress)) {
+      return;
     }
 
-    player.experienceLevel += level;
-    player.experienceProgress =
-        (newExperience - getTotalExperienceToReachLevel(player.experienceLevel, 0))
-            / (float) getNextLevelExperience(player.experienceLevel);
-    if (player.experienceProgress == 1.0) {
-      ++player.experienceLevel;
-      player.experienceProgress = 0;
+    int level = getLevelFromTotalExperience(total);
+    int points = (int) (total - totalExperienceAtLevel(level));
+    player.setScore(
+        Math.clamp((long) player.getScore() + experience, Integer.MIN_VALUE, Integer.MAX_VALUE));
+    player.giveExperienceLevels(level - player.experienceLevel);
+    if (player instanceof ServerPlayer serverPlayer) {
+      // Vanilla invalidates its sync cache even if totalExperience already equals the new total
+      // (e.g. after enchanting or a level command).
+      serverPlayer.setExperiencePoints(points);
+    } else {
+      player.experienceProgress = points / (float) getNextLevelExperience(level);
     }
-
-    player.totalExperience = (int) Math.clamp(newExperience, 0L, Integer.MAX_VALUE);
-    if (player.totalExperience == prevTotalExperience) {
-      // If totalExperience is not changed, synchronization packets will not be sent to the client,
-      // so change it here.
-      player.totalExperience--;
-    }
+    player.totalExperience = (int) total;
   }
 }

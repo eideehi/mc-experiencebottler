@@ -31,8 +31,10 @@ import net.eidee.minecraft.experiencebottler.annotation.MethodsReturnNonnullByDe
 import net.eidee.minecraft.experiencebottler.util.ExperienceUtil;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.CharacterEvent;
@@ -114,6 +116,9 @@ public class ExperienceInput extends EditBox {
       String symbol = displayTextNegative ? "--" : "++";
       displayText = symbol + valueText.substring(valueText.length() - COMPACT_DIGITS);
       displayTextWidth = font.width(displayText);
+      setTooltip(Tooltip.create(Component.literal(valueText)));
+    } else {
+      setTooltip(null);
     }
 
     displayTextWithCaret = displayText + "_";
@@ -140,11 +145,12 @@ public class ExperienceInput extends EditBox {
   }
 
   private void changeInputValue(long newInputValue) {
-    if (inputValue == newInputValue) {
+    // Zero levels may still represent 1–6 XP. Clearing the field must clear those too.
+    if (newInputValue == 0 ? experiencePoint == 0 : inputValue == newInputValue) {
       return;
     }
 
-    if (experienceType.isPoint()) {
+    if (newInputValue == 0 || experienceType.isPoint()) {
       setExperiencePoint(newInputValue);
     } else {
       setExperienceLevel(newInputValue);
@@ -196,11 +202,8 @@ public class ExperienceInput extends EditBox {
     ExperienceType oldExperienceType = this.experienceType;
     this.experienceType = experienceType;
     if (experienceType != oldExperienceType) {
-      if (active && isFocused()) {
-        changeInputValue(convertExperience(inputValue, experienceType));
-      } else {
-        onExperienceChanged();
-      }
+      // Switching the display unit must preserve points between level thresholds.
+      onExperienceChanged();
     }
   }
 
@@ -261,13 +264,17 @@ public class ExperienceInput extends EditBox {
       textWidth = displayTextWithCaretWidth;
     }
 
-    extractor.text(
-        font,
-        text,
-        right - textWidth - marginRight - TEXT_MARGIN,
-        bottom - font.lineHeight - 3,
-        getDisplayTextColor(),
-        false);
+    int textX = right - textWidth - marginRight - TEXT_MARGIN;
+    int textY = bottom - font.lineHeight - 3;
+    extractor.text(font, text, textX, textY, getDisplayTextColor(), false);
+
+    // This custom renderer bypasses EditBox's IME placement. Anchor it to the right-aligned caret.
+    if (canConsumeInput()) {
+      int caretX = right - caretWidth - TEXT_MARGIN;
+      Minecraft.getInstance()
+          .textInputManager()
+          .setTextInputArea(caretX, textY, caretX + 1, textY + font.lineHeight + 1);
+    }
   }
 
   @Override
@@ -321,7 +328,8 @@ public class ExperienceInput extends EditBox {
 
   @Override
   protected MutableComponent createNarrationMessage() {
-    return Component.translatable("narration.experiencebottler.experience_input_field");
+    return Component.translatable(
+        "narration.experiencebottler.experience_input_field", getMessage());
   }
 
   @Override

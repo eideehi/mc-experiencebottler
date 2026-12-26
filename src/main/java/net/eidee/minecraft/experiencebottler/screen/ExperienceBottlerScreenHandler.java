@@ -47,6 +47,7 @@ public class ExperienceBottlerScreenHandler extends AbstractContainerMenu {
   private final Container input;
   private final Container result;
   private int bottlingExperience;
+  private long requestedRemainder = -1L;
 
   private final class ResultSlot extends Slot {
     private ResultSlot() {
@@ -61,7 +62,7 @@ public class ExperienceBottlerScreenHandler extends AbstractContainerMenu {
     @Override
     public boolean mayPickup(Player player) {
       int experience = BottledExperienceComponent.getExperienceValue(getItem());
-      return experience > 0 && experience <= experienceSource.getTotalExperience();
+      return canBottle(experience);
     }
 
     @Override
@@ -69,7 +70,10 @@ public class ExperienceBottlerScreenHandler extends AbstractContainerMenu {
       if (!player.isCreative()) {
         // Every take path supplies the transferred bottle, including hotbar and offhand swaps.
         experienceSource.removeExperience(BottledExperienceComponent.getExperienceValue(stack));
-        input.removeItem(0, 1);
+        // A shift-click can take up to 64 previews. Refill for the next take now, but let
+        // vanilla broadcast the finished click instead of scanning every slot per bottle.
+        input.getItem(0).shrink(1);
+        updateResult();
       }
     }
   }
@@ -131,11 +135,17 @@ public class ExperienceBottlerScreenHandler extends AbstractContainerMenu {
     this(syncId, inventory, ExperienceSource.forClient());
   }
 
+  private boolean canBottle(int amount) {
+    // Check the live balance on each take, including repeated shift-clicks and shared keg changes.
+    long available = experienceSource.getTotalExperience();
+    return amount > 0
+        && amount <= available
+        && (requestedRemainder < 0 || available - amount == requestedRemainder);
+  }
+
   private void updateResult() {
     ItemStack current = result.getItem(0);
-    if (bottlingExperience > 0
-        && !input.getItem(0).isEmpty()
-        && experienceSource.getTotalExperience() >= bottlingExperience) {
+    if (bottlingExperience > 0 && !input.getItem(0).isEmpty() && canBottle(bottlingExperience)) {
       if (current.is(Items.BOTTLED_EXPERIENCE)
           && current.getCount() == 1
           && BottledExperienceComponent.getExperienceValue(current) == bottlingExperience) {
@@ -160,8 +170,13 @@ public class ExperienceBottlerScreenHandler extends AbstractContainerMenu {
   }
 
   public void setBottlingExperience(int value) {
-    if (bottlingExperience != value) {
+    setBottlingExperience(value, -1L);
+  }
+
+  public void setBottlingExperience(int value, long remaining) {
+    if (bottlingExperience != value || requestedRemainder != remaining) {
       bottlingExperience = value;
+      requestedRemainder = remaining;
       broadcastChanges();
     }
   }

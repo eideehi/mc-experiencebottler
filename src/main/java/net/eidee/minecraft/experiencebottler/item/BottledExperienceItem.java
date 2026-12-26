@@ -53,43 +53,43 @@ public class BottledExperienceItem extends Item {
 
   @Override
   public InteractionResult use(Level world, Player user, InteractionHand hand) {
+    if (exceedsLimit(user, user.getItemInHand(hand))) {
+      return InteractionResult.FAIL;
+    }
     return ItemUtils.startUsingInstantly(world, user, hand);
+  }
+
+  private static boolean exceedsLimit(Player player, ItemStack stack) {
+    if (!BottledExperienceComponent.exceedsLimit(
+        player, BottledExperienceComponent.getExperienceValue(stack))) {
+      return false;
+    }
+    player.sendOverlayMessage(BottledExperienceComponent.LIMIT_MESSAGE);
+    return true;
   }
 
   @Override
   public ItemStack finishUsingItem(ItemStack stack, Level world, LivingEntity user) {
-    Player player = user instanceof Player castUser ? castUser : null;
+    // XP may have changed while drinking, for example by picking up an orb.
+    if (!(user instanceof Player player) || exceedsLimit(player, stack)) {
+      return stack;
+    }
 
     if (player instanceof ServerPlayer serverPlayer) {
       CriteriaTriggers.CONSUME_ITEM.trigger(serverPlayer, stack);
     }
-
-    if (player != null) {
-      if (!world.isClientSide()) {
-        int experience = BottledExperienceComponent.getExperienceValue(stack);
-        if (experience > 0) {
-          ExperienceUtil.addExperience(player, experience);
-        }
-      }
-
-      player.awardStat(Stats.ITEM_USED.get(this));
-      if (!player.isCreative()) {
-        stack.shrink(1);
+    if (!world.isClientSide()) {
+      int experience = BottledExperienceComponent.getExperienceValue(stack);
+      if (experience > 0) {
+        ExperienceUtil.addExperience(player, experience);
       }
     }
 
-    if (player == null || !player.isCreative()) {
-      if (stack.isEmpty()) {
-        return new ItemStack(Items.GLASS_BOTTLE);
-      }
-
-      if (player != null) {
-        player.getInventory().add(new ItemStack(Items.GLASS_BOTTLE));
-      }
-    }
-
+    player.awardStat(Stats.ITEM_USED.get(this));
     user.gameEvent(GameEvent.DRINK);
-    return stack;
+    return player.isCreative()
+        ? stack
+        : ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE));
   }
 
   @Override

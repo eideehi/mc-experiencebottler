@@ -11,10 +11,15 @@ import net.fabricmc.fabric.api.gametest.v1.CustomTestMethodInvoker;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
 
 public class ExperienceBottlerGameTests implements CustomTestMethodInvoker {
   private static final BlockPos BOTTLER_POS = new BlockPos(1, 1, 1);
@@ -63,8 +68,8 @@ public class ExperienceBottlerGameTests implements CustomTestMethodInvoker {
         result.getItem() == Items.BOTTLED_EXPERIENCE,
         "result slot should contain the mod's bottled experience item");
     context.assertValueEqual(
-        BOTTLED_EXPERIENCE,
         BottledExperienceComponent.getExperienceValue(result),
+        BOTTLED_EXPERIENCE,
         "result item should store the requested experience amount");
     context.succeed();
   }
@@ -97,8 +102,8 @@ public class ExperienceBottlerGameTests implements CustomTestMethodInvoker {
 
     context.assertFalse(taken.isEmpty(), "taking the result should return the bottled XP stack");
     context.assertValueEqual(
-        150L,
         ExperienceUtil.getTotalExperience(player),
+        150L,
         "taking the result should deduct the bottled experience from the player");
     context.assertTrue(
         handler.getSlot(INPUT_SLOT).getItem().isEmpty(),
@@ -122,12 +127,12 @@ public class ExperienceBottlerGameTests implements CustomTestMethodInvoker {
 
     context.assertFalse(moved.isEmpty(), "shift-click should move the crafted bottled XP stack");
     context.assertValueEqual(
-        BOTTLED_EXPERIENCE,
         BottledExperienceComponent.getExperienceValue(moved),
+        BOTTLED_EXPERIENCE,
         "shift-click should move the bottled XP stack with the requested experience value");
     context.assertValueEqual(
-        150L,
         ExperienceUtil.getTotalExperience(player),
+        150L,
         "shift-click should deduct the bottled experience from the player");
     context.assertTrue(
         handler.getSlot(INPUT_SLOT).getItem().isEmpty(),
@@ -144,6 +149,52 @@ public class ExperienceBottlerGameTests implements CustomTestMethodInvoker {
                         && BottledExperienceComponent.getExperienceValue(stack)
                             == BOTTLED_EXPERIENCE),
         "shift-click should place the bottled XP stack into the player's inventory");
+    context.succeed();
+  }
+
+  @GameTest
+  public void drinkingFromAStackWithFullInventoryDropsTheEmptyBottle(GameTestHelper context) {
+    Player player = createPlayer(context);
+    player.setPos(Vec3.atBottomCenterOf(context.absolutePos(BOTTLER_POS)));
+    for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
+      player.getInventory().setItem(i, new ItemStack(net.minecraft.world.item.Items.STONE, 64));
+    }
+    ItemStack bottles = new ItemStack(Items.BOTTLED_EXPERIENCE, 2);
+    BottledExperienceComponent.setExperienceValue(bottles, 10);
+    player.getInventory().setItem(0, bottles);
+    bottles.finishUsingItem(context.getLevel(), player);
+
+    context.assertValueEqual(bottles.getCount(), 1, "one bottle should remain");
+    context.assertValueEqual(ExperienceUtil.getTotalExperience(player), 10L, "XP gained");
+    var drops = context.getLevel().getEntitiesOfClass(ItemEntity.class, context.getBounds());
+    context.assertValueEqual(drops.size(), 1, "one glass bottle should drop");
+    context.assertTrue(
+        drops.getFirst().getItem().is(net.minecraft.world.item.Items.GLASS_BOTTLE),
+        "the dropped item should be glass");
+    context.succeed();
+  }
+
+  @GameTest
+  public void drinkingRespectsThePlayerExperienceLimit(GameTestHelper context) {
+    Player player = createPlayer(context);
+    ItemStack bottles = new ItemStack(Items.BOTTLED_EXPERIENCE, 2);
+    BottledExperienceComponent.setExperienceValue(bottles, 10);
+    ExperienceUtil.addExperience(player, Integer.MAX_VALUE - 10);
+    bottles.finishUsingItem(context.getLevel(), player);
+    context.assertValueEqual(bottles.getCount(), 1, "the last ten points should fit");
+    context.assertValueEqual(player.totalExperience, Integer.MAX_VALUE, "exact XP cap");
+    float progress = player.experienceProgress;
+    player.setItemInHand(InteractionHand.MAIN_HAND, bottles);
+    context.assertTrue(
+        bottles.use(context.getLevel(), player, InteractionHand.MAIN_HAND) == InteractionResult.FAIL,
+        "drinking above the cap should not start");
+    bottles.finishUsingItem(context.getLevel(), player);
+    context.assertValueEqual(bottles.getCount(), 1, "excess XP should stay bottled");
+    context.assertValueEqual(player.experienceProgress, progress, "progress at the cap");
+    player.experienceLevel = 30000;
+    bottles.finishUsingItem(context.getLevel(), player);
+    context.assertValueEqual(player.experienceLevel, 30000, "levels above the cap");
+    context.assertValueEqual(bottles.getCount(), 1, "over-limit players keep the bottle");
     context.succeed();
   }
 

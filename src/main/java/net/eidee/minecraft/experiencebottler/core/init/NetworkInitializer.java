@@ -38,5 +38,9 @@ public class NetworkInitializer {
         .register(BottlingExperiencePacket.ID, BottlingExperiencePacket.CODEC);
     ServerPlayNetworking.registerGlobalReceiver(
         BottlingExperiencePacket.ID, BottlingExperiencePacket::receive);
+    PayloadTypeRegistry.serverboundPlay()
+        .register(BottlingExperiencePacket.WITH_REMAINDER, BottlingExperiencePacket.REMAINDER_CODEC);
+    ServerPlayNetworking.registerGlobalReceiver(
+        BottlingExperiencePacket.WITH_REMAINDER, BottlingExperiencePacket::receive);
   }
 }

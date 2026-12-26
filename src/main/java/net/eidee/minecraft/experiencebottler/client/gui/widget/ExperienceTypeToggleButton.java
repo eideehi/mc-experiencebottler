@@ -24,7 +24,6 @@
 
 package net.eidee.minecraft.experiencebottler.client.gui.widget;
 
-import java.util.function.Consumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
@@ -45,41 +44,34 @@ public class ExperienceTypeToggleButton extends Button {
   private static final Component TEXT_LEVEL =
       Component.translatable("gui.experiencebottler.experience_bottler.exp_display.level");
 
-  private final Consumer<ExperienceTypeToggleButton> action;
-  private ExperienceType experienceType;
+  private final ExperienceInput input;
 
-  public ExperienceTypeToggleButton(int x, int y, Consumer<ExperienceTypeToggleButton> action) {
+  public ExperienceTypeToggleButton(int x, int y, ExperienceInput input) {
     super(x, y, 18, 18, TEXT_POINT, button -> {}, DEFAULT_NARRATION);
-    this.action = action;
-    this.experienceType = ExperienceType.POINT;
+    this.input = input;
     updatePresentation();
   }
 
   public ExperienceType getExperienceType() {
-    return experienceType;
-  }
-
-  public void setExperienceType(ExperienceType experienceType) {
-    this.experienceType = experienceType;
-    updatePresentation();
+    return input.getExperienceType();
   }
 
   private void updatePresentation() {
-    Component message = experienceType == ExperienceType.POINT ? TEXT_POINT : TEXT_LEVEL;
+    Component message = getExperienceType().isPoint() ? TEXT_POINT : TEXT_LEVEL;
     setMessage(message);
     setTooltip(Tooltip.create(message));
   }
 
   @Override
-  public void onPress(InputWithModifiers input) {
-    setExperienceType(experienceType.rotate());
-    action.accept(this);
-    setFocused(false);
+  public void onPress(InputWithModifiers event) {
+    input.setExperienceType(getExperienceType().rotate());
+    updatePresentation();
   }
 
   @Override
   protected MutableComponent createNarrationMessage() {
-    return Component.translatable("narration.experiencebottler.experience_type_toggle_button");
+    return Component.translatable(
+        "narration.experiencebottler.experience_type_toggle_button", input.getMessage());
   }
 
   @Override
@@ -101,7 +93,7 @@ public class ExperienceTypeToggleButton extends Button {
               "narration.experiencebottler.experience_type_toggle_button.usage.hovered"));
     }
 
-    Component type = Component.translatable(experienceType.getNarrationKey());
+    Component type = Component.translatable(getExperienceType().getNarrationKey());
     builder.add(
         NarratedElementType.HINT,
         Component.translatable(

@@ -24,6 +24,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.HttpUtil;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -42,8 +43,8 @@ public class ExperienceBottlerClientGameTests implements FabricClientGameTest {
   private static final int PLAYER_XP = 73;
   private static final int PLAYER_REMAINING_XP = 57;
   private static final int TWO_LEVELS_IN_POINTS = 16;
-  private static final long KEG_XP = 2_147_484_900L;
-  private static final long KEG_REMAINING_XP = 2_147_484_699L;
+  private static final long KEG_XP = Long.MAX_VALUE;
+  private static final long KEG_REMAINING_XP = KEG_XP - 201;
   private static final BlockPos BOTTLER_POS = new BlockPos(0, 64, 2);
   private static final BlockPos KEG_POS = BOTTLER_POS.above();
 
@@ -79,6 +80,17 @@ public class ExperienceBottlerClientGameTests implements FabricClientGameTest {
             client.gui.screen() instanceof ExperienceBottlerScreen screen
                 && field(screen, BOTTLING_FIELD).getExperienceType() == ExperienceType.LEVEL,
         "the bottling field to switch to levels");
+    context.runOnClient(
+        client -> {
+          var screen = (ExperienceBottlerScreen) client.gui.screen();
+          screen.resize(screen.width + 20, screen.height + 20);
+          screen.resize(screen.width - 20, screen.height - 20);
+          var input = field(screen, BOTTLING_FIELD);
+          assertEquals(41, input.getExperiencePoint(), "Bottling XP after resizing");
+          if (input.getExperienceType() != ExperienceType.LEVEL) {
+            throw new AssertionError("Resizing reset the bottling unit");
+          }
+        });
     typeAmount(context, BOTTLING_FIELD, "2");
     takeBottle(context, server, connection, TWO_LEVELS_IN_POINTS);
     server.runOnServer(
@@ -207,6 +219,46 @@ public class ExperienceBottlerClientGameTests implements FabricClientGameTest {
                 && fieldShows(client, REMAINING_FIELD, KEG_REMAINING_XP),
         "the reduced keg XP in the source and remaining fields");
     closeBottler(context, server, connection);
+
+    // Shift-click normally repeats a craft. A requested remaining balance must stop it.
+    server.runCommand("clear @a");
+    openWithGlassBottle(context, server, connection, KEG_REMAINING_XP, 3);
+    long target = KEG_REMAINING_XP - 201;
+    typeAmount(context, REMAINING_FIELD, Long.toString(target));
+    waitForServerPreview(server, connection, 201);
+    quickMoveResult(context);
+    waitForServer(
+        server,
+        ignored ->
+            connection.getServerPlayer().getInventory()
+                    .countItem(net.eidee.minecraft.experiencebottler.item.Items.BOTTLED_EXPERIENCE)
+                > 0,
+        "shift-click to move a bottle");
+    server.runOnServer(
+        ignored -> {
+          var keg = (ExperienceKegBlockEntity) connection.getServerLevel().getBlockEntity(KEG_POS);
+          assertEquals(target, keg.getStoredExperience(), "Keg XP after shift-click");
+        });
+    waitForClient(
+        context, client -> fieldShows(client, SOURCE_FIELD, target), "the requested balance");
+
+    typeAmount(context, BOTTLING_FIELD, "201");
+    waitForServerPreview(server, connection, 201);
+    quickMoveResult(context);
+    waitForClient(
+        context, client -> fieldShows(client, SOURCE_FIELD, target - 402), "both remaining bottles");
+    typeAmount(context, BOTTLING_FIELD, "5");
+    clickWidget(context, screen -> toggleForField(screen, BOTTLING_FIELD));
+    clickWidget(context, screen -> field(screen, BOTTLING_FIELD));
+    context.getInput().pressKey(InputConstants.KEY_DELETE);
+    context.runOnClient(
+        client ->
+            assertEquals(
+                0,
+                field(client.gui.screen(), BOTTLING_FIELD).getExperiencePoint(),
+                "Clearing level zero must also clear fractional-level XP"));
+    context.getInput().pressKey(InputConstants.KEY_RETURN);
+    closeBottler(context, server, connection);
   }
 
   private static void openWithGlassBottle(
@@ -214,13 +266,23 @@ public class ExperienceBottlerClientGameTests implements FabricClientGameTest {
       TestServerContext server,
       TestServerConnection connection,
       long sourceExperience) {
+    openWithGlassBottle(context, server, connection, sourceExperience, 1);
+  }
+
+  private static void openWithGlassBottle(
+      ClientGameTestContext context,
+      TestServerContext server,
+      TestServerConnection connection,
+      long sourceExperience,
+      int count) {
     server.runCommand(
-        "item replace entity @a hotbar." + GLASS_HOTBAR_SLOT + " with minecraft:glass_bottle");
+        "item replace entity @a hotbar." + GLASS_HOTBAR_SLOT + " with minecraft:glass_bottle " + count);
     waitForClient(
         context,
         client ->
             client.player != null
-                && client.player.getInventory().getItem(GLASS_HOTBAR_SLOT).is(Items.GLASS_BOTTLE),
+                && client.player.getInventory().getItem(GLASS_HOTBAR_SLOT).is(Items.GLASS_BOTTLE)
+                && client.player.getInventory().getItem(GLASS_HOTBAR_SLOT).getCount() == count,
         "the input glass bottle to sync to the second hotbar slot");
     context.getInput().lookAt(BOTTLER_POS);
     waitForClient(
@@ -255,6 +317,17 @@ public class ExperienceBottlerClientGameTests implements FabricClientGameTest {
             connection.getServerPlayer().containerMenu instanceof ExperienceBottlerScreenHandler menu
                 && hasBottledExperience(menu.getSlot(RESULT_SLOT).getItem(), xp),
         "the server result slot to contain bottled XP " + xp);
+  }
+
+  private static void quickMoveResult(ClientGameTestContext context) {
+    context.runOnClient(
+        client ->
+            client.gameMode.handleContainerInput(
+                client.player.containerMenu.containerId,
+                RESULT_SLOT,
+                0,
+                ContainerInput.QUICK_MOVE,
+                client.player));
   }
 
   private static void takeBottle(

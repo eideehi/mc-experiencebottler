@@ -26,11 +26,9 @@ package net.eidee.minecraft.experiencebottler.client.gui.screen;
 
 import static net.eidee.minecraft.experiencebottler.ExperienceBottlerMod.identifier;
 
-import java.util.function.Consumer;
 import javax.annotation.ParametersAreNonnullByDefault;
 import net.eidee.minecraft.experiencebottler.annotation.MethodsReturnNonnullByDefault;
 import net.eidee.minecraft.experiencebottler.client.gui.widget.ExperienceInput;
-import net.eidee.minecraft.experiencebottler.client.gui.widget.ExperienceType;
 import net.eidee.minecraft.experiencebottler.client.gui.widget.ExperienceTypeToggleButton;
 import net.eidee.minecraft.experiencebottler.network.packet.BottlingExperiencePacket;
 import net.eidee.minecraft.experiencebottler.screen.ExperienceBottlerScreenHandler;
@@ -65,7 +63,7 @@ public class ExperienceBottlerScreen extends AbstractContainerScreen<ExperienceB
   private ExperienceInput sourceExperience;
   private ExperienceInput experienceValueToBottle;
   private ExperienceInput afterBottlingExperience;
-  private long lastSendExperience = -1;
+  private BottlingExperiencePacket lastRequest;
   private ExperienceInput lastFocusedInput;
 
   public ExperienceBottlerScreen(
@@ -75,9 +73,10 @@ public class ExperienceBottlerScreen extends AbstractContainerScreen<ExperienceB
     inventoryLabelY = imageHeight - 94;
   }
 
-  private static Consumer<ExperienceTypeToggleButton> onExperienceTypeChanged(
-      Consumer<ExperienceType> consumer) {
-    return button -> consumer.accept(button.getExperienceType());
+  private void addField(ExperienceInput input, int y) {
+    input.setPosition(leftPos + 67, topPos + y);
+    addRenderableWidget(input);
+    addRenderableWidget(new ExperienceTypeToggleButton(leftPos + 163, topPos + y, input));
   }
 
   private void syncFocusedInput() {
@@ -85,16 +84,11 @@ public class ExperienceBottlerScreen extends AbstractContainerScreen<ExperienceB
       return;
     }
 
-    if (experienceValueToBottle.isFocused()) {
-      lastFocusedInput = experienceValueToBottle;
-      if (afterBottlingExperience.isFocused()) {
-        afterBottlingExperience.setFocused(false);
-      }
-    } else if (afterBottlingExperience.isFocused()) {
-      lastFocusedInput = afterBottlingExperience;
-      if (experienceValueToBottle.isFocused()) {
-        experienceValueToBottle.setFocused(false);
-      }
+    if (experienceValueToBottle.isFocused() && lastFocusedInput != experienceValueToBottle) {
+      onInputValueChange(experienceValueToBottle);
+    } else if (afterBottlingExperience.isFocused()
+        && lastFocusedInput != afterBottlingExperience) {
+      onInputValueChange(afterBottlingExperience);
     }
   }
 
@@ -118,43 +112,37 @@ public class ExperienceBottlerScreen extends AbstractContainerScreen<ExperienceB
     sourceExperienceLabel =
         Component.translatable(
             "gui.experiencebottler.label.source_experience", menu.getSourceName());
+    sourceExperience.setMessage(sourceExperienceLabel);
     sourceExperience.setExperiencePoint(menu.getSourceExperience());
     onInputValueChange(sourceExperience);
   }
 
   private void onInputValueChange(ExperienceInput input) {
-    if (input == sourceExperience) {
-      long source = input.getExperiencePoint();
-      if (experienceValueToBottle.isFocused()) {
-        afterBottlingExperience.setExperiencePoint(
-            source - experienceValueToBottle.getExperiencePoint());
-      } else if (afterBottlingExperience.isFocused()) {
-        experienceValueToBottle.setExperiencePoint(
-            source - afterBottlingExperience.getExperiencePoint());
-      } else if (lastFocusedInput == null || lastFocusedInput == experienceValueToBottle) {
-        afterBottlingExperience.setExperiencePoint(
-            source - experienceValueToBottle.getExperiencePoint());
-      } else {
-        experienceValueToBottle.setExperiencePoint(
-            source - afterBottlingExperience.getExperiencePoint());
-      }
-    } else if (input == experienceValueToBottle) {
-      if (input.isFocused()) {
-        long source = sourceExperience.getExperiencePoint();
-        long bottled = input.getExperiencePoint();
-        afterBottlingExperience.setExperiencePoint(source - bottled);
-      }
-    } else if (input == afterBottlingExperience && input.isFocused()) {
-      long source = sourceExperience.getExperiencePoint();
-      long after = input.getExperiencePoint();
-      experienceValueToBottle.setExperiencePoint(source - after);
+    if (input != sourceExperience) {
+      lastFocusedInput = input;
+    }
+    long source = sourceExperience.getExperiencePoint();
+    boolean keepRemainder = lastFocusedInput == afterBottlingExperience;
+    if (keepRemainder) {
+      experienceValueToBottle.setExperiencePoint(
+          source - afterBottlingExperience.getExperiencePoint());
+    } else {
+      afterBottlingExperience.setExperiencePoint(
+          source - experienceValueToBottle.getExperiencePoint());
     }
 
-    int experience = toBottlingAmount(experienceValueToBottle.getExperiencePoint());
-    if (experience != lastSendExperience) {
-      lastSendExperience = experience;
-      menu.setBottlingExperience(experience);
-      ClientPlayNetworking.send(new BottlingExperiencePacket(experience));
+    int amount = toBottlingAmount(experienceValueToBottle.getExperiencePoint());
+    long remaining =
+        keepRemainder
+                && amount > 0
+                && ClientPlayNetworking.canSend(BottlingExperiencePacket.WITH_REMAINDER)
+            ? afterBottlingExperience.getExperiencePoint()
+            : -1L;
+    var request = new BottlingExperiencePacket(amount, remaining);
+    if (!request.equals(lastRequest)) {
+      lastRequest = request;
+      menu.setBottlingExperience(amount, remaining);
+      ClientPlayNetworking.send(request);
     }
   }
 
@@ -166,34 +154,21 @@ public class ExperienceBottlerScreen extends AbstractContainerScreen<ExperienceB
   protected void init() {
     super.init();
 
-    sourceExperience =
-        addRenderableWidget(
-            new ExperienceInput(font, leftPos + 67, topPos + 31, this::onInputValueChange));
-    sourceExperience.active = false;
-    sourceExperience.setEditable(false);
-    sourceExperience.setDisabledTextColor(0xFF404040);
-    addRenderableWidget(
-        new ExperienceTypeToggleButton(
-            leftPos + 163, topPos + 31, onExperienceTypeChanged(sourceExperience::setExperienceType)));
-
-    experienceValueToBottle =
-        addRenderableWidget(
-            new ExperienceInput(font, leftPos + 67, topPos + 63, this::onInputValueChange));
-    addRenderableWidget(
-        new ExperienceTypeToggleButton(
-            leftPos + 163,
-            topPos + 63,
-            onExperienceTypeChanged(experienceValueToBottle::setExperienceType)));
-
-    afterBottlingExperience =
-        addRenderableWidget(
-            new ExperienceInput(
-                font, leftPos + 67, topPos + 95, Long.MAX_VALUE, this::onInputValueChange));
-    addRenderableWidget(
-        new ExperienceTypeToggleButton(
-            leftPos + 163,
-            topPos + 95,
-            onExperienceTypeChanged(afterBottlingExperience::setExperienceType)));
+    // A resize rebuilds the widgets. Keep the exact XP, units and last edited field together.
+    if (sourceExperience == null) {
+      sourceExperience = new ExperienceInput(font, 0, 0, this::onInputValueChange);
+      sourceExperience.active = false;
+      sourceExperience.setEditable(false);
+      sourceExperience.setDisabledTextColor(0xFF404040);
+      experienceValueToBottle = new ExperienceInput(font, 0, 0, this::onInputValueChange);
+      experienceValueToBottle.setMessage(BOTTLING_EXPERIENCE_LABEL);
+      afterBottlingExperience =
+          new ExperienceInput(font, 0, 0, Long.MAX_VALUE, this::onInputValueChange);
+      afterBottlingExperience.setMessage(AFTER_BOTTLING_EXPERIENCE_LABEL);
+    }
+    addField(sourceExperience, 31);
+    addField(experienceValueToBottle, 63);
+    addField(afterBottlingExperience, 95);
 
     titleLabelX = 20;
     menu.addSlotListener(this);
@@ -271,6 +246,7 @@ public class ExperienceBottlerScreen extends AbstractContainerScreen<ExperienceB
       }
       if (!experienceValueToBottle.isFocused()
           && !afterBottlingExperience.isFocused()
+          && lastFocusedInput != afterBottlingExperience
           && experienceValueToBottle.getExperiencePoint() == 0) {
         experienceValueToBottle.setFocused(true);
         setFocused(experienceValueToBottle);

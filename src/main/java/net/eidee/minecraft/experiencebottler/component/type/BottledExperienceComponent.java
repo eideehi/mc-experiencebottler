@@ -21,6 +21,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipProvider;
 
 public record BottledExperienceComponent(int experience) implements TooltipProvider {
+  public static final Component LIMIT_MESSAGE =
+      Component.translatable("message.experiencebottler.bottled_experience.limit");
   public static final BottledExperienceComponent DEFAULT = new BottledExperienceComponent(0);
   public static final Codec<BottledExperienceComponent> CODEC =
       ExtraCodecs.NON_NEGATIVE_INT.xmap(
@@ -42,6 +44,12 @@ public record BottledExperienceComponent(int experience) implements TooltipProvi
     stack.set(DataComponentTypes.BOTTLED_EXPERIENCE, new BottledExperienceComponent(value));
   }
 
+  public static boolean exceedsLimit(Player player, int experience) {
+    return !ExperienceUtil.canDebitPlayerExperience(
+            player.experienceLevel, player.experienceProgress)
+        || ExperienceUtil.getTotalExperience(player) + experience > Integer.MAX_VALUE;
+  }
+
   private void doAppendTooltip(Consumer<Component> textConsumer, Player player) {
     if (experience < 0) return;
     Component arg = Component.literal(String.format("%,d", experience));
@@ -49,8 +57,13 @@ public record BottledExperienceComponent(int experience) implements TooltipProvi
         Component.translatable("item.experiencebottler.bottled_experience.tooltip.0", arg));
 
     if (player != null) {
-      long playerExperience = ExperienceUtil.getTotalExperience(player);
-      int level = ExperienceUtil.getLevelFromTotalExperience(experience + playerExperience);
+      if (exceedsLimit(player, experience)) {
+        textConsumer.accept(LIMIT_MESSAGE);
+        return;
+      }
+      int level =
+          ExperienceUtil.getLevelFromTotalExperience(
+              experience + ExperienceUtil.getTotalExperience(player));
       arg = Component.literal(String.format("%,d", level));
       textConsumer.accept(
           Component.translatable("item.experiencebottler.bottled_experience.tooltip.1", arg));

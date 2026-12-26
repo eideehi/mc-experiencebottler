@@ -31,6 +31,8 @@ Place a **glass bottle** for the bottler or a **barrel** for the keg in the cent
 3. Enter the amount to bottle in **Bottling Experience**, or enter how much to leave behind in **After Experience**. The other field updates automatically.
 4. Take the **Bottled Experience** from the lower slot. In Survival, this uses one glass bottle and deducts the XP shown in **Bottling Experience**.
 
+Shift-click the result to fill multiple bottles with the same amount. If you entered **After Experience**, bottling stops at the balance you chose.
+
 Click **XP** beside a field to switch it to **Lv**. Each field has its own toggle.
 
 - To bottle enough XP to go from level 0 to level 2, set **Bottling Experience** to `2` in **Lv** mode. This stores 16 XP regardless of your current level.
@@ -65,7 +67,7 @@ Breaking a keg keeps its XP in the dropped item. Hover over the item to check th
 ### XP limits
 
 - **Bottles** hold 1 to 2,147,483,647 XP each. The result slot stays empty if the source has too little XP.
-- **Player XP** calculations support up to 2,147,483,647 XP. Avoid drinking a bottle that would put you over this limit. Above it, the keg refuses deposits from your XP bar and the bottler can't draw from you in Survival.
+- **Player XP** calculations support up to 2,147,483,647 XP. You can't drink a bottle that would put you over this limit. Above it, the keg refuses deposits from your XP bar and the bottler can't draw from you in Survival.
 - **Kegs** can hold more than 2,147,483,647 XP. You can still bottle XP from a keg when you're over the player limit. At level 21,863 or higher, you can't release orbs from a keg.
 
 ## Languages
@@ -81,7 +83,7 @@ Breaking a keg keeps its XP in the dropped item. Hover over the item to check th
 
 Use JDK 25. Run `./gradlew build` to build the mod and run unit tests and server GameTests.
 
-Run `./gradlew runClientGameTest` from a graphical session to run client GameTests locally. The tagged release workflow runs this task under Xvfb before publishing.
+Run `./gradlew runClientGameTest` from a graphical session to run client GameTests locally. On Linux with Mesa, you can run them without a visible window using `SDL_VIDEO_DRIVER=offscreen ALSOFT_DRIVERS=null ./gradlew runClientGameTest`. The tagged release workflow runs the client tests before publishing.
 
 ## Contacts
 
