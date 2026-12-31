@@ -78,6 +78,7 @@ Breaking a keg keeps its XP in the dropped item. Hover over the item to check th
 | ja_jp | EideeHi | 100% |
 | fr_fr | ɪѕнɪ_ѕαʍα, Translation Tools | 100% |
 | es_es | Bruno Collazo, Translation Tools | 100% |
+| tr_tr | Xserio617 | 100% |
 
 ## Contacts
 
