@@ -72,13 +72,15 @@ Breaking a keg keeps its XP in the dropped item. Hover over the item to check th
 
 ## Languages
 
-| Language | Translators | Status |
-| --- | --- | --- |
-| en_us | Translation Tools | 100% |
-| ja_jp | EideeHi | 100% |
-| fr_fr | ɪѕнɪ_ѕαʍα, Translation Tools | 100% |
-| es_es | Bruno Collazo, Translation Tools | 100% |
-| tr_tr | Xserio617 | 100% |
+| Language | Status |
+| :--- | :---: |
+| English (`en_us`) | 100% |
+| Japanese (`ja_jp`) | 100% |
+| French (`fr_fr`) | 100% |
+| Spanish (`es_es`) | 100% |
+| Turkish (`tr_tr`) | 100% |
+
+Translation tools were used for English and parts of the French and Spanish translations.
 
 ## Contacts
 
@@ -86,15 +88,17 @@ Breaking a keg keeps its XP in the dropped item. Hover over the item to check th
 
 ## Credits
 
-- **Dependencies**:
-  - [Fabric](https://fabricmc.net/)
-- **Translators**:
-  - ɪѕнɪ_ѕαʍα (ishi_sama)
-  - Bruno Collazo (BrunoCollazo)
-  - Xserio617
-- **Contributors**:
-  - Kyle Foley (kFo)
-  - Ashwin (tester248)
+Thank you to everyone who has contributed to Experience Bottler!
+
+| Name | Contribution |
+| :--- | :--- |
+| Kyle Foley (kFo) | 💻 Fixed the Experience Bottler recipe |
+| Ashwin (tester248) | 💻 Updated the mod for Minecraft 1.21.10 |
+| ɪѕнɪ_ѕαʍα (ishi_sama) | 🌐 French translation |
+| Bruno Collazo (BrunoCollazo) | 🌐 Spanish translation |
+| Xserio617 | 🌐 Turkish translation |
+
+Built with [Fabric](https://fabricmc.net/).
 
 ## License
 
