@@ -1,3 +1,8 @@
+<a name="26.4+build.3"></a>
+
+## [26.4+build.3 [2027-01-01]](#26.4+build.3)
+* Xserio617: Add the Turkish translation
+
 <a name="26.4+build.2"></a>
 
 ## [26.4+build.2 [2026-12-26]](#26.4+build.2)
